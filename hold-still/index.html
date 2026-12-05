@@ -91,6 +91,11 @@ h2{font-size:32px;line-height:1.1;margin:10px 0 6px;font-weight:700;text-wrap:ba
     <div class="chips" id="mins"></div>
     <span class="lbl">Stillness level</span>
     <div class="chips" id="levels"></div>
+    <span class="lbl">How Pip reacts</span>
+    <div class="chips" id="reacts"></div>
+    <span class="lbl">Hands</span>
+    <div class="chips" id="hands"></div>
+    <p class="note" style="text-align:left;margin-top:6px" id="handsNote"></p>
     <div class="toggles">
       <label><input type="checkbox" id="optSound" checked> Soft sounds</label>
       <label><input type="checkbox" id="optDebug" checked> Show test data</label>
@@ -127,12 +132,23 @@ h2{font-size:32px;line-height:1.1;margin:10px 0 6px;font-weight:700;text-wrap:ba
 #shelf span{animation:popin .6s cubic-bezier(.3,1.6,.5,1)}
 @keyframes popin{from{transform:scale(0)}}
 .pipStage{pointer-events:none;position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 70px);width:min(64vw,300px);aspect-ratio:1;transform:translateX(-50%)}
+#score{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:70px;min-width:86px;height:48px;padding:0 16px;border-radius:24px;background:rgba(255,255,255,.14);border:2px solid rgba(255,217,119,.55);display:flex;align-items:center;justify-content:center;gap:6px;font-size:24px;font-weight:700;pointer-events:none}
+#score.bump{animation:bump .35s}
+@keyframes bump{40%{transform:scale(1.25)}}
+.plus{position:absolute;font-weight:700;font-size:22px;color:#ffd977;pointer-events:none;animation:up 1s ease-out forwards}
+@keyframes up{to{transform:translateY(-40px);opacity:0}}
+#fly{position:absolute;left:calc(50% + min(20vw,96px));bottom:calc(env(safe-area-inset-bottom) + 70px + min(52vw,240px));width:64px;height:64px;opacity:0;transform:scale(.6);transition:opacity .5s,transform .5s;pointer-events:none}
+#fly.on{opacity:1;transform:none}#fly svg{position:absolute;inset:0}
+#fly i{position:absolute;left:24px;top:24px;width:16px;height:16px;border-radius:50%;background:#fff7b0;box-shadow:0 0 14px 6px rgba(255,230,120,.7);animation:flyb 1.6s ease-in-out infinite}
+@keyframes flyb{50%{transform:translateY(-6px);box-shadow:0 0 22px 10px rgba(255,230,120,.85)}}
 #hint{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 26px);text-align:center;margin:0;font-size:19px;color:var(--cream);opacity:.85}
 </style>
 <section id="play" class="screen" style="padding:0">
   <div id="bubbles"></div>
   <div id="shelf"></div>
+  <div id="score" aria-live="polite"><span>✨</span><b id="scoreN">0</b></div>
   <div class="pipStage" id="playPip"></div>
+  <div id="fly"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="4"/><circle id="flyArc" cx="32" cy="32" r="28" fill="none" stroke="#ffd977" stroke-width="4" stroke-linecap="round" stroke-dasharray="176" stroke-dashoffset="176" transform="rotate(-90 32 32)"/></svg><i></i></div>
   <p id="hint"></p>
 </section>
 
@@ -148,6 +164,7 @@ h2{font-size:32px;line-height:1.1;margin:10px 0 6px;font-weight:700;text-wrap:ba
 <section id="done" class="screen center">
   <div class="pipBox" id="donePip"></div>
   <h2>You did it!</h2>
+  <p id="doneScore" style="margin:0;font-size:22px;font-weight:600;color:var(--glow)"></p>
   <div id="doneStars"></div>
   <div id="doneShelf"></div>
   <details class="parent" open><summary>Parent summary and test log</summary><pre id="log"></pre><button class="ghost" id="copyLog">Copy test log</button></details>
@@ -201,18 +218,32 @@ const PIP=`<svg class="pip asleep" viewBox="0 0 200 200" role="img" aria-label="
  <ellipse cx="100" cy="148" rx="40" ry="28" fill="#fff6e0" opacity=".7"/>
  <g class="eC" stroke="#4a3426" stroke-width="5" fill="none" stroke-linecap="round"><path d="M62 104q13 13 26 0"/><path d="M112 104q13 13 26 0"/></g>
  <g class="eP"><path d="M62 104q13 13 26 0" stroke="#4a3426" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="125" cy="104" r="7" fill="#3b2a20"/><circle cx="127" cy="102" r="2.5" fill="#fff"/></g>
+ <g class="eS" fill="#3b2a20"><ellipse cx="76" cy="104" rx="11" ry="5"/><ellipse cx="124" cy="104" rx="11" ry="5"/></g>
  <g class="eO"><circle cx="76" cy="102" r="11" fill="#3b2a20"/><circle cx="80" cy="97" r="4" fill="#fff"/><circle cx="124" cy="102" r="11" fill="#3b2a20"/><circle cx="128" cy="97" r="4" fill="#fff"/></g>
  <circle cx="58" cy="126" r="11" fill="#ff9fb1" opacity=".6"/><circle cx="142" cy="126" r="11" fill="#ff9fb1" opacity=".6"/>
  <ellipse class="mS" cx="100" cy="132" rx="6" ry="7" fill="#8a4848"/>
  <path class="mW" d="M86 132q7-6 14 0q7 6 14 0" stroke="#4a3426" stroke-width="4" fill="none" stroke-linecap="round"/>
  <path class="mH" d="M82 126q18 22 36 0z" fill="#e06a6a" stroke="#4a3426" stroke-width="4" stroke-linejoin="round"/>
+ <ellipse class="mY" cx="100" cy="134" rx="10" ry="13" fill="#8a4848"/>
  <g class="paws" fill="#ffcf7a"><ellipse cx="66" cy="168" rx="15" ry="11"/><ellipse cx="134" cy="168" rx="15" ry="11"/></g>
+ <g class="blanket"><path d="M24 146Q100 126 176 146L182 194Q100 206 18 194Z" fill="#8a76e0" stroke="#6e5bc4" stroke-width="3"/><path d="M24 146Q100 126 176 146" stroke="#b9a7f0" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="60" cy="170" r="4" fill="#ffe39a"/><circle cx="100" cy="182" r="5" fill="#ffe39a"/><circle cx="142" cy="168" r="4" fill="#ffe39a"/><circle cx="82" cy="160" r="3" fill="#fff"/><circle cx="122" cy="186" r="3" fill="#fff"/></g>
 </g>
 <g class="zzz" fill="#e9e2ff" font-family="Fredoka,sans-serif" font-weight="700"><text x="146" y="62" font-size="18">z</text><text x="156" y="48" font-size="22">z</text><text x="168" y="30" font-size="28">Z</text></g>
 </svg>`;
 const st=document.createElement('style');
 st.textContent=`.pip{width:100%;height:100%;overflow:visible}
-.pip .eP,.pip .eO,.pip .mW,.pip .mH{display:none}
+.pip .eP,.pip .eO,.pip .mW,.pip .mH,.pip .eS,.pip .mY,.pip .blanket{display:none}
+.pip.withBlanket .blanket{display:inline}
+.pip .blanket{transform-origin:100px 170px;transition:transform .3s}
+.pip.twitch .mS{display:none}.pip.twitch .mW{display:inline}.pip.twitch .zzz{opacity:.4}
+.pip.twitch .earL{transform-origin:66px 80px;animation:tw2 .25s infinite alternate}
+.pip.twitch .earR{transform-origin:134px 80px;animation:tw3 .25s infinite alternate}
+@keyframes tw3{to{transform:rotate(14deg)}}
+.pip.situp .eC,.pip.situp .mS,.pip.situp .zzz{display:none}.pip.situp .eS,.pip.situp .mY{display:inline}
+.pip.situp .body{animation:none;transform:translateY(-14px)}.pip.situp .paws{transform:translateY(-36px)}
+.pip.drowsy .zzz{display:none}.pip.drowsy .body{animation-duration:5s}
+.pip.cold .body{animation:shiver .09s infinite alternate}.pip.cold .zzz{opacity:.3}
+@keyframes shiver{from{transform:translateX(-2px)}to{transform:translateX(2px)}}
 .pip .body{transform-origin:100px 190px;animation:breathe 3.4s ease-in-out infinite}
 @keyframes breathe{50%{transform:scale(1.03,1.05)}}
 .pip .zzz text{opacity:0;animation:zz 3s ease-in-out infinite}
@@ -236,9 +267,9 @@ $('donePip').firstElementChild.setAttribute('class','pip awake');
 $('stars').innerHTML=Array.from({length:42},(_,i)=>`<i style="left:${(i*37.3)%100}%;top:${(i*53.7)%72}%;animation-delay:${(i%7)*.4}s;opacity:${.4+(i%5)*.12}"></i>`).join('');
 
 const MOMENTS=[
- {id:'barber',name:'Barber',icon:'✂️',min:15,scale:1,scene:'night',bub:['⭐','🦋','🐟','🍓','🌙'],cre:['🐦','🐛','🦔','🐌','🐝','🦉']},
+ {id:'barber',name:'Barber',icon:'✂️',min:15,free:true,scale:1,scene:'night',bub:['⭐','🦋','🐟','🍓','🌙'],cre:['🐦','🐛','🦔','🐌','🐝','🦉']},
  {id:'braids',name:'Braids',icon:'🎀',min:20,scale:1,scene:'night',bub:['🌸','⭐','🦋','🍒','🌈'],cre:['🐛','🐞','🦄','🐢','🐙','🦩']},
- {id:'nails',name:'Nails',icon:'🖐️',min:5,scale:1.2,scene:'night',bub:['🌼','⭐','🍓','🫐','🌈'],cre:['🐞','🐸','🐣','🐰','🦊','🐼']},
+ {id:'nails',name:'Nails',icon:'🖐️',min:5,free:true,scale:1.2,scene:'night',bub:['🌼','⭐','🍓','🫐','🌈'],cre:['🐞','🐸','🐣','🐰','🦊','🐼']},
  {id:'air',name:'Airplane',icon:'✈️',min:30,scale:1.6,scene:'air',bub:['🎈','⭐','🌈','🪁','🍭'],cre:['🕊️','🐉','🦅','🐳','🦜','🐧']},
  {id:'bus',name:'Bus & car',icon:'🚌',min:15,scale:1.6,scene:'bus',bub:['🎈','🍎','⭐','🌻','🍦'],cre:['🐶','🐮','🐑','🐷','🐴','🦒']},
  {id:'custom',name:'Custom',icon:'⭐',min:10,scale:1,scene:'night',bub:['⭐','🫧','🦋','🍓','🌙'],cre:['🐦','🐞','🐢','🐰','🦊','🐳']}];
@@ -247,15 +278,22 @@ const LEVELS=[
  {id:'normal',name:'Normal 5–6',yaw:15,pitch:12,roll:12,move:.4,grace:.7},
  {id:'calm',name:'Calm-pro 7–8',yaw:9,pitch:8,roll:8,move:.25,grace:.5}];
 const MINS=[1,2,5,10,15,20,30];
-let cfg={m:MOMENTS[0],mins:15,lv:LEVELS[0]};
+const REACTS=[{id:'stages',name:'Wakes in stages'},{id:'blanket',name:'Blanket slips'},{id:'tuck',name:'Tuck him back in'}];
+let cfg={m:MOMENTS[0],mins:15,lv:LEVELS[0],rx:'stages',free:true};
 
 function renderSetup(){
  $('moments').innerHTML=MOMENTS.map(m=>`<button class="tile${m===cfg.m?' sel':''}" data-m="${m.id}"><span>${m.icon}</span>${m.name}</button>`).join('');
  $('mins').innerHTML=MINS.map(n=>`<button class="chip${n===cfg.mins?' sel':''}" data-n="${n}">${n} min</button>`).join('');
  $('levels').innerHTML=LEVELS.map(l=>`<button class="chip${l===cfg.lv?' sel':''}" data-l="${l.id}">${l.name}</button>`).join('');
+ $('hands').innerHTML=[[false,'Tap the bubbles'],[true,'Hands-free']].map(([v,n])=>`<button class="chip${v===cfg.free?' sel':''}" data-h="${v}">${n}</button>`).join('');
+ $('handsNote').textContent=cfg.free?'Staying still carries the bubbles up into the jar. Good when hands are under a cape or held for nails.':'The kid taps bubbles to catch them while keeping their head still.';
+ $('reacts').innerHTML=REACTS.map(r=>`<button class="chip${r.id===cfg.rx?' sel':''}" data-r="${r.id}">${r.name}</button>`).join('');
+ $('setupPip').firstElementChild.setAttribute('class','pip asleep'+(cfg.rx==='blanket'?' withBlanket':''));
  document.body.dataset.themeScene=cfg.m.scene;
 }
-$('moments').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;cfg.m=MOMENTS.find(m=>m.id===b.dataset.m);cfg.mins=cfg.m.min;renderSetup()};
+$('reacts').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;cfg.rx=b.dataset.r;renderSetup()};
+$('moments').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;cfg.m=MOMENTS.find(m=>m.id===b.dataset.m);cfg.mins=cfg.m.min;cfg.free=!!cfg.m.free;renderSetup()};
+$('hands').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;cfg.free=b.dataset.h==='true';renderSetup()};
 $('mins').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;cfg.mins=+b.dataset.n;renderSetup()};
 $('levels').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;cfg.lv=LEVELS.find(l=>l.id===b.dataset.l);renderSetup()};
 renderSetup();
@@ -377,6 +415,8 @@ function begin(m){
  eng=makeEngine({yaw:L.yaw*k,pitch:L.pitch*k,roll:L.roll*k,move:L.move*k,grace:L.grace});
  eng.onStir=shh;
  targetGen=1;elapsed=0;paused=false;caught=0;found=[];
+ score=0;$('scoreN').textContent='0';wl=0;maxWake=0;needsTuck=false;tuckProg=0;tucks=0;tuckFlash=-9;$('fly').classList.remove('on');setPip('asleep');
+ $('playPip').querySelector('.blanket').style.transform='';
  for(const b of bubbles)b.el.remove();bubbles=[];$('shelf').innerHTML='';
  total=cfg.mins*60;
  every=Math.max(m==='clip'?15:30,(m==='clip'?(video.duration||60):total)/6);
@@ -397,29 +437,84 @@ async function loop(){
  setTimeout(loop,Math.max(0,80-(performance.now()-t0)));
 }
 
+let wl=0,maxWake=0,needsTuck=false,tuckProg=0,tucks=0,lastHum=0,humHi=false,tuckFlash=-9;
+function setPip(cls){const el=$('playPip').firstElementChild,c='pip '+cls+(cfg.rx==='blanket'?' withBlanket':'');if(el.getAttribute('class')!==c)el.setAttribute('class',c)}
+function burst(){const r=$('playPip').getBoundingClientRect();for(let i=0;i<7;i++){const sp=document.createElement('div');sp.className='spark';sp.style.left=(r.left+r.width*(.2+Math.random()*.6))+'px';sp.style.top=(r.top+r.height*(.15+Math.random()*.5))+'px';sp.style.animationDelay=(i*.07)+'s';$('bubbles').appendChild(sp);setTimeout(()=>sp.remove(),1200)}}
+function react(s,dt,t){
+ if(s==='stirring')wl=Math.min(1,wl+dt/2.5);else if(s==='still')wl=Math.max(0,wl-dt/5);
+ maxWake=Math.max(maxWake,wl);
+ let hint,can=s==='still';
+ if(cfg.rx==='stages'){
+  const cls=wl<.15?'asleep':wl<.4?'twitch':wl<.7?'stir':'situp';
+  setPip(cls);
+  hint=s==='hidden'?HINT.hidden:wl<.15?HINT.still:s==='still'?'Pip is falling back asleep…':cls==='twitch'?'Pip is stirring…':cls==='stir'?'Uh oh, Pip opened one eye':'Pip is waking up! Stay still…';
+  can=s==='still'&&wl<.4;
+ }else if(cfg.rx==='blanket'){
+  setPip(wl>.55?'cold':s==='stirring'?'twitch':'asleep');
+  $('playPip').querySelector('.blanket').style.transform=`translateY(${wl*58}px) rotate(${wl*8}deg)`;
+  hint=s==='hidden'?HINT.hidden:s==='stirring'?'Oh no, the blanket is slipping!':wl>.02?'The blanket is floating back up…':'Pip is snug and dreaming';
+ }else{
+  if(s==='stirring'){needsTuck=true;tuckProg=Math.max(0,tuckProg-dt/1.5)}
+  else if(s==='still'&&needsTuck){
+   tuckProg+=dt/3;
+   if(t-lastHum>.8){humHi=!humHi;tone(humHi?659:523,0,.6,.025);lastHum=t}
+   if(tuckProg>=1){needsTuck=false;tuckProg=0;tucks++;tuckFlash=t;tune([659,784,988,1318]);burst();const r=$('playPip').getBoundingClientRect();addScore(3,r.left+r.width/2,r.top)}
+  }
+  setPip(!needsTuck?'asleep':s==='stirring'?'stir':'drowsy');
+  $('fly').classList.toggle('on',needsTuck);
+  $('flyArc').style.strokeDashoffset=176*(1-tuckProg);
+  hint=s==='hidden'?HINT.hidden:t-tuckFlash<2?'Tucked in! ✨':!needsTuck?HINT.still:s==='stirring'?'Pip woke up a little…':'Stay still to tuck Pip back in';
+  can=s==='still'&&!needsTuck;
+ }
+ $('hint').textContent=hint;
+ return can;
+}
 const HINT={still:'Shh… Pip is dreaming',stirring:'Shhh… stay still so Pip can sleep',hidden:'Where are you? Pip is waiting',calib:''};
 function spawn(t){
  const W=innerWidth,H=innerHeight,el=document.createElement('div');
  const em=cfg.m.bub[Math.floor(Math.random()*cfg.m.bub.length)];
  el.className='bub';el.textContent=em;
- const b={el,x:.15+Math.random()*.7,born:t,seed:Math.random()*6,px:0,py:0};
+ const b={el,x:.15+Math.random()*.7,born:t,seed:Math.random()*6,px:0,py:0,prog:0};
  el.addEventListener('pointerdown',e=>{e.preventDefault();pop(b)});
  $('bubbles').appendChild(el);bubbles.push(b);
 }
 function pop(b){
  const sp=document.createElement('div');sp.className='spark';sp.style.left=b.px+'px';sp.style.top=b.py+'px';
  $('bubbles').appendChild(sp);setTimeout(()=>sp.remove(),650);
- b.el.remove();bubbles=bubbles.filter(x=>x!==b);caught++;chime();
+ b.el.remove();bubbles=bubbles.filter(x=>x!==b);caught++;chime();addScore(1,b.px,b.py);
 }
-function updateBubbles(t,stirring){
+let score=0;
+function addScore(n,x,y){
+ score+=n;$('scoreN').textContent=score;
+ const sc=$('score');sc.classList.remove('bump');void sc.offsetWidth;sc.classList.add('bump');
+ if(n>1&&x!=null){const p=document.createElement('div');p.className='plus';p.textContent='+'+n;p.style.left=(x-14)+'px';p.style.top=(y-20)+'px';$('bubbles').appendChild(p);setTimeout(()=>p.remove(),1000)}
+}
+function collect(b){
+ const sp=document.createElement('div');sp.className='spark';sp.style.left=b.px+'px';sp.style.top=b.py+'px';
+ $('bubbles').appendChild(sp);setTimeout(()=>sp.remove(),650);
+ b.el.remove();caught++;chime();addScore(1);
+}
+function updateBubbles(t,dt,stirring,moving){
  const W=innerWidth,H=innerHeight;
+ const jr=$('score').getBoundingClientRect(),jx=jr.left+jr.width/2,jy=jr.top+jr.height/2;
  bubbles=bubbles.filter(b=>{
   const age=t-b.born;
-  if(age>7){b.el.remove();return false}
-  b.px=b.x*W+Math.sin(age*1.3+b.seed)*(stirring?30:12);
-  b.py=H*.7-age/7*H*.78;
-  b.el.style.transform=`translate(${b.px}px,${b.py}px)`;
-  b.el.style.opacity=age>6?7-age:Math.min(1,age*2);
+  if(!cfg.free||!moving)b.prog+=dt/(cfg.free?6:7);
+  const p=Math.min(b.prog,1),w=Math.sin(age*1.3+b.seed)*(stirring?30:12);
+  if(cfg.free){
+   if(p>=1){collect(b);return false}
+   const e=p*p;
+   b.px=(b.x*W+w*(1-e))*(1-e)+jx*e;
+   b.py=(H*.7)*(1-p)+jy*p;
+   b.el.style.transform=`translate(${b.px}px,${b.py}px) scale(${1-e*.55})`;
+   b.el.style.opacity=Math.min(1,age*2);
+  }else{
+   if(p>=1){b.el.remove();return false}
+   b.px=b.x*W+w;
+   b.py=H*.7-p*H*.78;
+   b.el.style.transform=`translate(${b.px}px,${b.py}px)`;
+   b.el.style.opacity=p>6/7?(1-p)*7:Math.min(1,age*2);
+  }
   return true;
  });
 }
@@ -462,14 +557,13 @@ function frame(now){
   if(!paused){
    if(mode==='live')elapsed+=dt;
    const s=eng.state;
-   pipState(s);
-   $('hint').textContent=HINT[s]||'';
-   if(s==='still'&&t-lastSpawn>1.3&&bubbles.length<6){spawn(t);lastSpawn=t}
+   const can=react(s,dt,t);
+   if(can&&t-lastSpawn>1.3&&bubbles.length<6){spawn(t);lastSpawn=t}
    const earned=Math.floor(eng.still/every);
-   while(found.length<earned){const e=cfg.m.cre[found.length%cfg.m.cre.length];found.push(e);const sp=document.createElement('span');sp.textContent=e;$('shelf').appendChild(sp);tune([784,988,1175,1568])}
+   while(found.length<earned){const e=cfg.m.cre[found.length%cfg.m.cre.length];found.push(e);const sp=document.createElement('span');sp.textContent=e;$('shelf').appendChild(sp);tune([784,988,1175,1568]);const r=$('playPip').getBoundingClientRect();addScore(5,r.left+r.width/2,r.top)}
    if((mode==='live'&&elapsed>=total)||(mode==='clip'&&video.ended))finish();
   }else $('hint').textContent='Paused';
-  updateBubbles(t,eng.state==='stirring');
+  updateBubbles(t,paused?0:dt,eng.state==='stirring',eng.state!=='still'||paused);
   p=mode==='live'?elapsed/total:(video.duration?video.currentTime/video.duration:0);
  }
  if(phase==='done')p=1;
@@ -484,19 +578,22 @@ function finish(){
  phase='done';running=false;closeMenu(false);
  const dur=mode==='live'?elapsed:(video.currentTime||0);
  stopCam();keepAwake(false);
- for(const b of bubbles)b.el.remove();bubbles=[];
+ for(const b of bubbles)b.el.remove();bubbles=[];$('fly').classList.remove('on');
  const tot=eng.still+eng.stir,pct=tot?eng.still/tot:0;
  const stars=3+(pct>.6?1:0)+(pct>.85?1:0);
  $('doneStars').textContent='⭐'.repeat(stars);
+ $('doneScore').textContent='✨ '+score+' dream points';
  $('doneShelf').textContent=found.join(' ')+(caught?`  🫧×${caught}`:'');
  $('log').textContent=[
   `Hold Still test log · ${new Date().toLocaleString()}`,
   `Moment: ${cfg.m.name} · Level: ${cfg.lv.name} · Mode: ${mode==='live'?'live camera':'video clip'}`,
+  `Pip reacts: ${REACTS.find(r=>r.id===cfg.rx).name}${cfg.rx==='tuck'?' · tucked in '+tucks+'×':' · most awake '+Math.round(maxWake*100)+'%'}`,
   `Session length: ${mmss(dur)}${mode==='live'?' of '+mmss(total):''}`,
   `Still: ${Math.round(pct*100)}% (${mmss(eng.still)} still, ${mmss(eng.stir)} moving)`,
   `Pip stirred: ${eng.stirs} times`,
   `Auto new-position: ${eng.recal} times`,
   `Face hidden: ${mmss(eng.hidden)}`,
+  `Hands: ${cfg.free?'hands-free':'tap'} · Score: ${score}`,
   `Bubbles caught: ${caught} · Creatures: ${found.length}`,
   `Tracking speed: about ${eng.fps.toFixed(0)} fps`,
   `Device: ${navigator.userAgent.replace(/^Mozilla\/5\.0 /,'')}`].join('\n');
