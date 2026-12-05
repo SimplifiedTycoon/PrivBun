@@ -83,6 +83,18 @@ h2{font-size:32px;line-height:1.1;margin:10px 0 6px;font-weight:700;text-wrap:ba
 .more{margin-top:16px;border-top:1px solid var(--line);padding-top:6px}
 .more summary{min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--cream);cursor:pointer}
 #hint{display:none}body.dbgOn #hint{display:block}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(10,12,40,.82);display:none;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.ov.show{display:flex}
+.ovIn{width:100%;max-width:440px;background:#241d55;border-radius:28px;padding:22px 20px;text-align:center}
+.ovSub{color:#d9d2f5;margin:8px 0;font-size:16px}
+.place{display:grid;gap:8px;margin:12px 0;text-align:left}
+.place div{background:rgba(255,255,255,.08);border-radius:16px;padding:10px 14px}
+.place b{display:block;color:#ffd977}.place span{font-size:15px;color:#e9e2ff}
+#gateIn{font-size:34px;font-weight:700;letter-spacing:8px;min-height:48px;margin:6px 0}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.pad button{min-height:56px;border-radius:16px;background:rgba(255,255,255,.12);font-size:24px;font-weight:600}
+#camHint{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:6;background:rgba(255,217,119,.95);color:#2a2150;border-radius:16px;padding:10px 14px;font-size:15px;font-weight:600;text-align:center;display:none}
+#camHint.show{display:block}
 </style>
 <section id="setup" class="screen on">
   <div class="wrap">
@@ -241,6 +253,27 @@ body.calm .spark{animation-duration:1.2s}
   <button class="ghost" id="mDbg">Show / hide test data</button>
   <button class="ghost" id="mEnd">End session now</button>
 </div></div>
+<div id="first" class="ov"><div class="ovIn">
+  <h2 style="font-size:28px">Before the first session</h2>
+  <p class="ovSub">For grown-ups. This takes 30 seconds.</p>
+  <div class="place">
+    <div><b>On the lap</b><span>Tilt it up so the screen faces the child's face.</span></div>
+    <div><b>On a stand</b><span>At eye level, about an arm's length away.</span></div>
+    <div><b>Held by you</b><span>Hold it steady in front of the child.</span></div>
+  </div>
+  <p class="ovSub">Good light on the face helps. Hands, combs and capes in front of the face pause the game calmly.</p>
+  <p class="ovSub">Pip uses the front camera only to see how much the head moves. Nothing is recorded, saved or sent anywhere.</p>
+  <button class="big" id="firstOk">Continue</button>
+  <button class="ghost" id="firstCancel">Not now</button>
+</div></div>
+<div id="gate" class="ov"><div class="ovIn">
+  <h2 style="font-size:26px">Grown-ups only</h2>
+  <p class="ovSub" id="gateQ"></p>
+  <div id="gateIn" aria-live="polite"></div>
+  <div class="pad" id="gatePad"></div>
+  <button class="ghost" id="gateCancel">Cancel</button>
+</div></div>
+<div id="camHint">Pip can't see a face. Tilt the iPad up a little, or move hands out of the way.</div>
 <div id="dbg"><div id="camHolder"><video id="cam" playsinline muted autoplay></video></div><div id="dbgTxt"></div><div class="bar"><i id="dbgBar"></i><b></b></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js"></script>
@@ -481,7 +514,28 @@ function show(id){for(const s of screens)$(s).classList.toggle('on',s===id);$('p
 async function keepAwake(on){try{if(on&&navigator.wakeLock)wake=await navigator.wakeLock.request('screen');else if(wake){await wake.release();wake=null}}catch(e){}}
 function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.pause();video.removeAttribute('src');video.srcObject=null}
 
-$('startLive').onclick=async()=>{audio();unlockSpeech();if(!(await startCam()))return;practice=false;begin('live')};
+function firstDone(){try{return localStorage.getItem('hs_first')==='1'}catch(e){return false}}
+function setFirstDone(){try{localStorage.setItem('hs_first','1')}catch(e){}}
+let gateCb=null,gateAns='',gateVal='';
+const WORDS=['zero','one','two','three','four','five','six','seven','eight','nine'];
+function askGate(cb){
+ gateCb=cb;gateVal='';
+ const d=[1,2,3].map(()=>1+Math.floor(Math.random()*9));gateAns=d.join('');
+ $('gateQ').textContent='Type these numbers: '+d.map(n=>WORDS[n]).join(', ');
+ $('gateIn').textContent='';
+ $('gate').classList.add('show');
+}
+$('gatePad').innerHTML=[1,2,3,4,5,6,7,8,9,'⌫',0,'✓'].map(k=>`<button data-k="${k}" aria-label="${k==='⌫'?'Delete':k==='✓'?'Done':k}">${k}</button>`).join('');
+$('gatePad').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
+ if(k==='⌫')gateVal=gateVal.slice(0,-1);else if(k==='✓'){if(gateVal===gateAns){$('gate').classList.remove('show');const c=gateCb;gateCb=null;c&&c()}else{gateVal='';$('gateQ').textContent+=' (try again)'}}
+ else if(gateVal.length<3)gateVal+=k;
+ $('gateIn').textContent=gateVal.replace(/./g,'•')};
+$('gateCancel').onclick=()=>{$('gate').classList.remove('show');gateCb=null};
+let firstNext=null;
+$('firstOk').onclick=()=>{$('first').classList.remove('show');askGate(()=>{setFirstDone();const n=firstNext;firstNext=null;n&&n()})};
+$('firstCancel').onclick=()=>{$('first').classList.remove('show');firstNext=null};
+function withFirstRun(go){if(firstDone())go();else{firstNext=go;$('first').classList.add('show')}}
+$('startLive').onclick=()=>{audio();unlockSpeech();withFirstRun(async()=>{if(!(await startCam()))return;practice=false;begin('live')})};
 let practice=false;
 async function startCam(){
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){status('The camera is blocked here. Use “Test with a video clip”, or open this page from its own web address.');return false}
@@ -491,7 +545,9 @@ async function startCam(){
  video.srcObject=stream;video.muted=true;try{await video.play()}catch(e){}
  return true;
 }
-$('practice').onclick=async()=>{audio();unlockSpeech();if(!(await startCam()))return;practice=true;begin('live')};
+$('practice').onclick=()=>{audio();unlockSpeech();withFirstRun(async()=>{if(!(await startCam()))return;practice=true;begin('live')})};
+// gate the grown-up areas
+for(const sel of ['.more','.parent']){const d=document.querySelector(sel);d.querySelector('summary').addEventListener('click',e=>{if(d.open)return;e.preventDefault();askGate(()=>{d.open=true})})}
 $('clipIn').onchange=async()=>{
  const f=$('clipIn').files[0];if(!f)return;
  audio();unlockSpeech();stopCam();practice=false;
@@ -642,7 +698,7 @@ function updateDebug(){
  const w=clamp(eng.score/2,0,1)*100;$('dbgBar').style.width=w+'%';$('dbgBar').style.background=eng.score<1?'#7ee0a1':'#ffb067';
 }
 
-let stepList=[],stepIdx=0,nDots=5,lastDots=-1,breakEvery=0,nextBreak=0,breakEnd=0,breaks=0,actT=0,actN=0,countSeq=null,salonT=0,salonN=0;
+let hiddenSince=0,stepList=[],stepIdx=0,nDots=5,lastDots=-1,breakEvery=0,nextBreak=0,breakEnd=0,breaks=0,actT=0,actN=0,countSeq=null,salonT=0,salonN=0;
 function renderSteps(){
  $('stepsRow').innerHTML=stepList.map(([e,n],i)=>`<span class="${i<stepIdx?'done':i===stepIdx?'now':''}" title="${n}">${e}</span>`).join('');
  $('stepsRow').style.display=stepList.length?'flex':'none';
@@ -726,6 +782,9 @@ function frame(now){
   if(!paused&&left<=0)endBreak();
   p=elapsed/total;
  }
+ const hid=(phase==='play'&&eng&&eng.state==='hidden'&&!paused);
+ if(hid){if(!hiddenSince)hiddenSince=t}else hiddenSince=0;
+ $('camHint').classList.toggle('show',!!hiddenSince&&t-hiddenSince>4);
  if(phase==='done')p=1;
  if(phase!=='setup')setSky(clamp(p,0,1));
  if(debugOn&&(phase==='calib'||phase==='play'))updateDebug();
