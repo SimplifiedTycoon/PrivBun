@@ -66,6 +66,7 @@ h2{font-size:32px;line-height:1.1;margin:10px 0 6px;font-weight:700;text-wrap:ba
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .tile{background:var(--soft);border-radius:20px;padding:12px 6px;text-align:center;border:3px solid transparent;min-height:88px}
 .tile span{display:block;font-size:34px;line-height:1.1}
+.tile .chMini{width:64px;height:64px;margin:0 auto 4px}
 .tile.sel{border-color:var(--glow);background:rgba(255,217,119,.18)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{background:var(--soft);border-radius:22px;min-height:44px;padding:0 16px;font-weight:500}
@@ -85,6 +86,8 @@ h2{font-size:32px;line-height:1.1;margin:10px 0 6px;font-weight:700;text-wrap:ba
     <div class="mini" id="setupPip"></div>
     <h1>Hold Still <small>test version</small></h1>
     <p class="sub">Parent setup. Pick the moment, then hand over the phone.</p>
+    <span class="lbl">Choose your Pip (let the kid pick!)</span>
+    <div class="tiles" id="chars"></div>
     <span class="lbl">Moment</span>
     <div class="tiles" id="moments"></div>
     <span class="lbl">How long</span>
@@ -265,6 +268,14 @@ const st=document.createElement('style');
 st.textContent=`.pip{width:100%;height:100%;overflow:visible}
 .pip .eP,.pip .eO,.pip .mW,.pip .mH,.pip .eS,.pip .mY,.pip .blanket{display:none}
 .pip.withBlanket .blanket{display:inline}
+.pip .bOne,.pip .bUp,.pip .crown{display:none}
+.pip.stir .bDown,.pip.twitch .bDown,.pip.drowsy .bDown,.pip.situp .bDown,.pip.awake .bDown{display:none}
+.pip.stir .bOne,.pip.twitch .bOne,.pip.drowsy .bOne{display:inline}
+.pip.situp .bUp,.pip.awake .bUp{display:inline}
+.pip .cap{transform-origin:100px 60px;transition:transform .3s}
+.pip.stir .cap,.pip.twitch .cap,.pip.drowsy .cap{transform:rotate(-22deg)}
+.pip.situp .cap,.pip.awake .cap{display:none}.pip.situp .crown,.pip.awake .crown{display:inline}
+.pip.lamb .earL,.pip.lamb .earR{animation:none!important}
 .pip .blanket{transform-origin:100px 170px;transition:transform .3s}
 .pip.twitch .mS{display:none}.pip.twitch .mW{display:inline}.pip.twitch .zzz{opacity:.4}
 .pip.twitch .earL{transform-origin:66px 80px;animation:tw2 .25s infinite alternate}
@@ -291,8 +302,12 @@ st.textContent=`.pip{width:100%;height:100%;overflow:visible}
 @keyframes hop{50%{transform:translateY(-12px)}}
 .pip.awake .paws{transform:translateY(-44px)}`;
 document.head.appendChild(st);
-for(const id of ['setupPip','calibPip','playPip','donePip'])$(id).innerHTML=PIP;
-$('donePip').firstElementChild.setAttribute('class','pip awake');
+const PIPS={moon:PIP.replace('class="pip asleep"','class="pip asleep moon"'),lamb:`<svg class="pip asleep lamb" viewBox="0 0 200 200" role="img" aria-label="Pip the cloud lamb"><ellipse cx="100" cy="192" rx="58" ry="6" fill="rgba(0,0,0,.22)"/><g class="body"><g fill="#8e7fc4"><rect x="74" y="168" width="14" height="20" rx="7"/><rect x="112" y="168" width="14" height="20" rx="7"/></g><circle cx="60" cy="92" r="30" fill="#d9cffc"/><circle cx="100" cy="74" r="34" fill="#d9cffc"/><circle cx="140" cy="92" r="30" fill="#d9cffc"/><circle cx="52" cy="132" r="30" fill="#d9cffc"/><circle cx="148" cy="132" r="30" fill="#d9cffc"/><circle cx="76" cy="160" r="28" fill="#d9cffc"/><circle cx="124" cy="160" r="28" fill="#d9cffc"/><circle cx="100" cy="118" r="52" fill="#d9cffc"/><circle cx="57" cy="88" r="26" fill="#f6f2ff"/><circle cx="97" cy="70" r="30" fill="#f6f2ff"/><circle cx="137" cy="88" r="26" fill="#f6f2ff"/><circle cx="49" cy="128" r="26" fill="#f6f2ff"/><circle cx="145" cy="128" r="26" fill="#f6f2ff"/><circle cx="73" cy="156" r="24" fill="#f6f2ff"/><circle cx="121" cy="156" r="24" fill="#f6f2ff"/><circle cx="97" cy="114" r="48" fill="#f6f2ff"/><g class="earL"><ellipse cx="54" cy="112" rx="18" ry="9" fill="#b7a8ee" transform="rotate(30 54 112)"/></g><g class="earR"><ellipse cx="146" cy="112" rx="18" ry="9" fill="#b7a8ee" transform="rotate(-30 146 112)"/></g><ellipse cx="100" cy="120" rx="38" ry="34" fill="#ffe9dc"/><g class="eC" stroke="#3b2a20" stroke-width="5" fill="none" stroke-linecap="round"><path d="M75 116q11 11 22 0"/><path d="M103 116q11 11 22 0"/></g><g class="eP"><path d="M75 116q11 11 22 0" stroke="#3b2a20" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="114" cy="116" r="5.6" fill="#3b2a20"/><circle cx="116" cy="114" r="2.4" fill="#fff"/></g><g class="eO"><circle cx="86" cy="114" r="8" fill="#3b2a20"/><circle cx="89" cy="110" r="3.0" fill="#fff"/><circle cx="114" cy="114" r="8" fill="#3b2a20"/><circle cx="117" cy="110" r="3.0" fill="#fff"/></g><g class="eS" fill="#3b2a20"><ellipse cx="86" cy="116" rx="8" ry="3.6"/><ellipse cx="114" cy="116" rx="8" ry="3.6"/></g><circle cx="76" cy="130" r="7" fill="#ff9fb1" opacity=".6"/><circle cx="124" cy="130" r="7" fill="#ff9fb1" opacity=".6"/><ellipse class="mS" cx="100" cy="138" rx="5" ry="6" fill="#8a4848"/><path class="mW" d="M88 138q6-5 12 0q6 5 12 0" stroke="#3b2a20" stroke-width="4" fill="none" stroke-linecap="round"/><path class="mH" d="M86 134q14 18 28 0z" fill="#e06a6a" stroke="#3b2a20" stroke-width="3.5" stroke-linejoin="round"/><ellipse class="mY" cx="100" cy="138" rx="7" ry="10" fill="#8a4848"/><g class="cap"><path d="M64 66q36-46 74-4q-30-8-74 4z" fill="#4b5fc1"/><circle cx="142" cy="60" r="9" fill="#ffd977"/></g><path class="crown" d="M86 70l6 -12l8 10l8 -12l6 14" stroke="#ffd977" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(0 18)"><g class="blanket"><path d="M24 146Q100 126 176 146L182 194Q100 206 18 194Z" fill="#8a76e0" stroke="#6e5bc4" stroke-width="3"/><path d="M24 146Q100 126 176 146" stroke="#b9a7f0" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="60" cy="170" r="4" fill="#ffe39a"/><circle cx="100" cy="182" r="5" fill="#ffe39a"/><circle cx="142" cy="168" r="4" fill="#ffe39a"/></g></g></g><g class="zzz" fill="#e9e2ff" font-family="Fredoka,sans-serif" font-weight="700"><text x="146" y="58" font-size="18">z</text><text x="156" y="44" font-size="22">z</text><text x="168" y="26" font-size="28">Z</text></g></svg>`,bunny:`<svg class="pip asleep bunny" viewBox="0 0 200 200" role="img" aria-label="Pip the bunny bean"><ellipse cx="100" cy="192" rx="54" ry="6" fill="rgba(0,0,0,.22)"/><g class="body"><g class="bDown"><path d="M78 70q-46-4-56 40q22-10 40-16z" fill="#a8e6cf"/><path d="M122 70q46-4 56 40q-22-10-40-16z" fill="#a8e6cf"/><path d="M74 76q-30 0-42 26q16-8 30-10z" fill="#ffc9d4"/><path d="M126 76q30 0 42 26q-16-8-30-10z" fill="#ffc9d4"/></g><g class="bOne"><path d="M78 70q-46-4-56 40q22-10 40-16z" fill="#a8e6cf"/><path d="M74 76q-30 0-42 26q16-8 30-10z" fill="#ffc9d4"/><ellipse cx="128" cy="36" rx="14" ry="38" fill="#a8e6cf" transform="rotate(12 128 36)"/><ellipse cx="128" cy="40" rx="6" ry="26" fill="#ffc9d4" transform="rotate(12 128 40)"/></g><g class="bUp"><ellipse cx="74" cy="36" rx="14" ry="40" fill="#a8e6cf" transform="rotate(-10 74 36)"/><ellipse cx="74" cy="40" rx="6" ry="28" fill="#ffc9d4" transform="rotate(-10 74 40)"/><ellipse cx="126" cy="36" rx="14" ry="40" fill="#a8e6cf" transform="rotate(10 126 36)"/><ellipse cx="126" cy="40" rx="6" ry="28" fill="#ffc9d4" transform="rotate(10 126 40)"/></g><path d="M100 62c40 0 62 34 62 72c0 34-26 54-62 54s-62-20-62-54c0-38 22-72 62-72z" fill="#a8e6cf"/><path d="M100 120c24 0 38 16 38 34c0 20-16 30-38 30s-38-10-38-30c0-18 14-34 38-34z" fill="#e8fbf3"/><g class="eC" stroke="#2d3a35" stroke-width="5" fill="none" stroke-linecap="round"><path d="M68 110q14 14 28 0"/><path d="M104 110q14 14 28 0"/></g><g class="eP"><path d="M68 110q14 14 28 0" stroke="#2d3a35" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="118" cy="110" r="7.0" fill="#2d3a35"/><circle cx="120" cy="108" r="2.4" fill="#fff"/></g><g class="eO"><circle cx="82" cy="108" r="10" fill="#2d3a35"/><circle cx="85" cy="104" r="3.8" fill="#fff"/><circle cx="118" cy="108" r="10" fill="#2d3a35"/><circle cx="121" cy="104" r="3.8" fill="#fff"/></g><g class="eS" fill="#2d3a35"><ellipse cx="82" cy="110" rx="10" ry="4.5"/><ellipse cx="118" cy="110" rx="10" ry="4.5"/></g><circle cx="68" cy="126" r="10" fill="#ff9fb1" opacity=".6"/><circle cx="132" cy="126" r="10" fill="#ff9fb1" opacity=".6"/><ellipse class="mS" cx="100" cy="134" rx="5" ry="6" fill="#8a4848"/><path class="mW" d="M88 134q6-5 12 0q6 5 12 0" stroke="#2d3a35" stroke-width="4" fill="none" stroke-linecap="round"/><path class="mH" d="M86 130q14 18 28 0z" fill="#e06a6a" stroke="#2d3a35" stroke-width="3.5" stroke-linejoin="round"/><ellipse class="mY" cx="100" cy="134" rx="7" ry="10" fill="#8a4848"/><path d="M96 120q4 4 8 0" stroke="#2d3a35" stroke-width="3" fill="none" stroke-linecap="round"/><g class="blanket"><path d="M24 146Q100 126 176 146L182 194Q100 206 18 194Z" fill="#8a76e0" stroke="#6e5bc4" stroke-width="3"/><path d="M24 146Q100 126 176 146" stroke="#b9a7f0" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="60" cy="170" r="4" fill="#ffe39a"/><circle cx="100" cy="182" r="5" fill="#ffe39a"/><circle cx="142" cy="168" r="4" fill="#ffe39a"/></g></g><g class="zzz" fill="#e9e2ff" font-family="Fredoka,sans-serif" font-weight="700"><text x="146" y="58" font-size="18">z</text><text x="156" y="44" font-size="22">z</text><text x="168" y="26" font-size="28">Z</text></g></svg>`};
+const CHARS=[{id:'moon',name:'Moon Puff'},{id:'lamb',name:'Cloud Lamb'},{id:'bunny',name:'Bunny Bean'}];
+function renderPips(){
+ for(const id of ['setupPip','calibPip','playPip','donePip'])$(id).innerHTML=PIPS[cfg.ch];
+ $('donePip').firstElementChild.setAttribute('class','pip awake '+cfg.ch);
+}
 
 // stars
 $('stars').innerHTML=Array.from({length:42},(_,i)=>`<i style="left:${(i*37.3)%100}%;top:${(i*53.7)%72}%;animation-delay:${(i%7)*.4}s;opacity:${.4+(i%5)*.12}"></i>`).join('');
@@ -321,7 +336,7 @@ const STORY={
  air:['Pip is dreaming of floating on a fluffy cloud.','A balloon drifts past and waves hello.','The cloud turns into a big soft bunny.','A little bird lands on Pip and takes a nap too.','Far below, the sea sparkles like glitter.'],
  bus:['Pip is dreaming of a bus full of sleepy animals.','A cow on the bus is reading a tiny book.','The sheep counts the trees going by.','The dog looks out the window at the hills.','Shh, the bus is driving very gently.']};
 const REACTS=[{id:'stages',name:'Wakes in stages'},{id:'blanket',name:'Blanket slips'},{id:'tuck',name:'Tuck him back in'}];
-let cfg={m:MOMENTS[0],mins:15,lv:LEVELS[0],rx:'stages',free:true};
+let cfg={m:MOMENTS[0],mins:15,lv:LEVELS[0],rx:'stages',free:true,ch:'moon'};
 
 function renderSetup(){
  $('moments').innerHTML=MOMENTS.map(m=>`<button class="tile${m===cfg.m?' sel':''}" data-m="${m.id}"><span>${m.icon}</span>${m.name}</button>`).join('');
@@ -333,10 +348,13 @@ function renderSetup(){
  $('steps').innerHTML=STEPS[cfg.m.id].map(([e,n],i)=>`<button class="chip${cfg.steps.on[i]?' sel':''}" data-s="${i}">${e} ${n}</button>`).join('');
  $('practice').textContent='Practice at home: statue game ('+pracMin()+' min)';
  $('reacts').innerHTML=REACTS.map(r=>`<button class="chip${r.id===cfg.rx?' sel':''}" data-r="${r.id}">${r.name}</button>`).join('');
- $('setupPip').firstElementChild.setAttribute('class','pip asleep'+(cfg.rx==='blanket'?' withBlanket':''));
+ if(!$('setupPip').firstElementChild||!$('setupPip').firstElementChild.classList.contains(cfg.ch))renderPips();
+ $('setupPip').firstElementChild.setAttribute('class','pip asleep '+cfg.ch+(cfg.rx==='blanket'?' withBlanket':''));
+ $('chars').innerHTML=CHARS.map(c=>`<button class="tile${c.id===cfg.ch?' sel':''}" data-c="${c.id}"><span class="chMini">${PIPS[c.id]}</span>${c.name}</button>`).join('');
  document.body.dataset.themeScene=cfg.m.scene;
 }
 $('reacts').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;cfg.rx=b.dataset.r;renderSetup()};
+$('chars').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;cfg.ch=b.dataset.c;renderPips();renderSetup()};
 $('moments').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;cfg.m=MOMENTS.find(m=>m.id===b.dataset.m);cfg.mins=cfg.m.min;cfg.free=!!cfg.m.free;renderSetup()};
 $('hands').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;cfg.free=b.dataset.h==='true';renderSetup()};
 $('mins').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;cfg.mins=+b.dataset.n;renderSetup()};
@@ -508,7 +526,7 @@ async function loop(){
 }
 
 let wl=0,maxWake=0,needsTuck=false,tuckProg=0,tucks=0,lastHum=0,humHi=false,tuckFlash=-9;
-function setPip(cls){const el=$('playPip').firstElementChild,c='pip '+cls+(cfg.rx==='blanket'?' withBlanket':'');if(el.getAttribute('class')!==c)el.setAttribute('class',c)}
+function setPip(cls){const el=$('playPip').firstElementChild,c='pip '+cls+' '+cfg.ch+(cfg.rx==='blanket'?' withBlanket':'');if(el.getAttribute('class')!==c)el.setAttribute('class',c)}
 function burst(){const r=$('playPip').getBoundingClientRect();for(let i=0;i<7;i++){const sp=document.createElement('div');sp.className='spark';sp.style.left=(r.left+r.width*(.2+Math.random()*.6))+'px';sp.style.top=(r.top+r.height*(.15+Math.random()*.5))+'px';sp.style.animationDelay=(i*.07)+'s';$('bubbles').appendChild(sp);setTimeout(()=>sp.remove(),1200)}}
 function react(s,dt,t){
  if(s==='stirring')wl=Math.min(1,wl+dt/2.5);else if(s==='still')wl=Math.max(0,wl-dt/5);
@@ -659,7 +677,7 @@ function activities(t,dt,s){
 }
 function startBreak(t){
  phase='break';breaks++;breakEnd=t+30;eng.pause(true);
- $('brk').classList.add('on');$('playPip').firstElementChild.setAttribute('class','pip awake');
+ $('brk').classList.add('on');$('playPip').firstElementChild.setAttribute('class','pip awake '+cfg.ch);
  say('Stretch break! Wiggle your fingers and shoulders.',true);tune([659,784,988]);
 }
 function endBreak(){
@@ -722,6 +740,7 @@ function finish(){
  $('log').textContent=[
   `Hold Still test log · ${new Date().toLocaleString()}`,
   `Moment: ${cfg.m.name} · Level: ${cfg.lv.name} · Mode: ${mode==='live'?'live camera':'video clip'}`,
+  `Character: ${CHARS.find(c=>c.id===cfg.ch).name}`,
   `Pip reacts: ${REACTS.find(r=>r.id===cfg.rx).name}${cfg.rx==='tuck'?' · tucked in '+tucks+'×':' · most awake '+Math.round(maxWake*100)+'%'}`,
   `Session length: ${mmss(dur)}${mode==='live'?' of '+mmss(total):''}`,
   `Still: ${Math.round(pct*100)}% (${mmss(eng.still)} still, ${mmss(eng.stir)} moving)`,
