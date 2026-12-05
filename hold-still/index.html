@@ -80,16 +80,23 @@ h2{font-size:32px;line-height:1.1;margin:10px 0 6px;font-weight:700;text-wrap:ba
 .ghost.off{opacity:.45;pointer-events:none}
 .note{font-size:14px;color:var(--lav);margin:12px 0 0;text-align:center}
 .mini{width:120px;height:120px;margin:0 auto}
+.more{margin-top:16px;border-top:1px solid var(--line);padding-top:6px}
+.more summary{min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--cream);cursor:pointer}
+#hint{display:none}body.dbgOn #hint{display:block}
 </style>
 <section id="setup" class="screen on">
   <div class="wrap">
     <div class="mini" id="setupPip"></div>
     <h1>Hold Still <small>test version</small></h1>
-    <p class="sub">Parent setup. Pick the moment, then hand over the phone.</p>
+    <p class="sub">Pick a friend and a moment, then hand over the phone.</p>
     <span class="lbl">Choose your Pip (let the kid pick!)</span>
     <div class="tiles" id="chars"></div>
     <span class="lbl">Moment</span>
     <div class="tiles" id="moments"></div>
+    <button class="big" id="startLive" disabled>Start</button>
+    <p class="note" id="sumLine"></p>
+    <button class="ghost off" id="practice">Practice at home</button>
+    <details class="more"><summary>More settings</summary>
     <span class="lbl">How long</span>
     <div class="chips" id="mins"></div>
     <span class="lbl">Stillness level</span>
@@ -109,10 +116,9 @@ h2{font-size:32px;line-height:1.1;margin:10px 0 6px;font-weight:700;text-wrap:ba
       <label><input type="checkbox" id="optDebug" checked> Show test data</label>
     </div>
     <p class="note" style="text-align:left;margin-top:4px">Calm senses: quieter, slower, no sudden sounds or shaking. Headphones help in a noisy salon.</p>
-    <button class="big" id="startLive" disabled>Start with camera</button>
-    <button class="ghost off" id="practice">Practice at home</button>
     <label class="ghost off" id="clipLbl" for="clipIn">Test with a video clip</label>
     <input type="file" id="clipIn" accept="video/*" hidden>
+    </details>
     <p class="note" id="status">Loading head tracking…</p>
     <p class="note">Camera frames stay on this phone. Nothing is saved or uploaded. Pip and the dream items are placeholder art.</p>
   </div>
@@ -143,13 +149,13 @@ h2{font-size:32px;line-height:1.1;margin:10px 0 6px;font-weight:700;text-wrap:ba
 @keyframes popin{from{transform:scale(0)}}
 .pipStage{pointer-events:none;position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 70px);width:min(64vw,300px);aspect-ratio:1;transform:translateX(-50%)}
 #stepsRow{position:absolute;top:calc(env(safe-area-inset-top) + 70px);left:0;right:0;display:flex;justify-content:center;gap:6px;padding:0 12px;flex-wrap:wrap;touch-action:none}
-#stepsRow span{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:rgba(255,255,255,.1);opacity:.45;transition:all .3s}
+#stepsRow span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:17px;background:rgba(255,255,255,.1);opacity:.45;transition:all .3s}
 #stepsRow span.done{opacity:.25;filter:grayscale(1)}
 #stepsRow span.now{opacity:1;background:rgba(255,217,119,.3);box-shadow:0 0 0 3px #ffd977;transform:scale(1.15)}
 #stepsRow.hold span.now{animation:bump .6s infinite}
-#dots{position:absolute;top:calc(env(safe-area-inset-top) + 128px);left:0;right:0;text-align:center;font-size:22px;letter-spacing:6px;color:#ffd977}
+#dots{position:absolute;top:calc(env(safe-area-inset-top) + 112px);left:0;right:0;text-align:center;font-size:16px;letter-spacing:5px;color:#ffd977;opacity:.85;pointer-events:none}
 #dots i{font-style:normal;opacity:.25}
-#shelf{top:calc(env(safe-area-inset-top) + 164px)!important}
+#shelf{top:calc(env(safe-area-inset-top) + 138px)!important;font-size:28px!important;opacity:.9}
 #say{position:absolute;left:8%;right:8%;bottom:calc(env(safe-area-inset-bottom) + 70px + min(64vw,300px) + 10px);margin:0;text-align:center;font-size:20px;font-weight:500;color:#fff8ec;background:rgba(20,20,60,.55);border-radius:18px;padding:10px 14px;opacity:0;transition:opacity .4s;pointer-events:none}
 #say.on{opacity:1}
 #counts{position:absolute;left:0;right:0;top:44%;display:flex;justify-content:center;gap:10px;pointer-events:none}
@@ -201,7 +207,7 @@ body.calm .spark{animation-duration:1.2s}
   <p id="pracLine" style="margin:4px 0 0;font-size:18px"></p>
   <div id="doneStars"></div>
   <div id="doneShelf"></div>
-  <details class="parent" open><summary>Parent summary and test log</summary><pre id="log"></pre><button class="ghost" id="copyLog">Copy test log</button></details>
+  <details class="parent"><summary>Parent summary</summary><pre id="log"></pre><button class="ghost" id="copyLog">Copy test log</button></details>
   <div class="wrap"><button class="big" id="again">Back to setup</button></div>
 </section>
 
@@ -346,6 +352,7 @@ function renderSetup(){
  $('handsNote').textContent=cfg.free?'Staying still carries the bubbles up into the jar. Good when hands are under a cape or held for nails.':'The kid taps bubbles to catch them while keeping their head still.';
  if(!cfg.steps||cfg.steps.m!==cfg.m.id)cfg.steps={m:cfg.m.id,on:STEPS[cfg.m.id].map(()=>true)};
  $('steps').innerHTML=STEPS[cfg.m.id].map(([e,n],i)=>`<button class="chip${cfg.steps.on[i]?' sel':''}" data-s="${i}">${e} ${n}</button>`).join('');
+ $('sumLine').textContent=`${cfg.mins} min · ${cfg.lv.name} · ${REACTS.find(r=>r.id===cfg.rx).name} · ${cfg.free?'Hands-free':'Tap bubbles'}`;
  $('practice').textContent='Practice at home: statue game ('+pracMin()+' min)';
  $('reacts').innerHTML=REACTS.map(r=>`<button class="chip${r.id===cfg.rx?' sel':''}" data-r="${r.id}">${r.name}</button>`).join('');
  if(!$('setupPip').firstElementChild||!$('setupPip').firstElementChild.classList.contains(cfg.ch))renderPips();
@@ -362,6 +369,10 @@ $('levels').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;cfg.lv
 $('steps').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const i=+b.dataset.s;cfg.steps.on[i]=!cfg.steps.on[i];renderSetup()};
 function pracMin(){try{return +(localStorage.getItem('hs_prac_min')||1)}catch(e){return 1}}
 function setPracMin(n){try{localStorage.setItem('hs_prac_min',String(n))}catch(e){}}
+function saveCfg(){try{localStorage.setItem('hs_cfg',JSON.stringify({m:cfg.m.id,mins:cfg.mins,lv:cfg.lv.id,rx:cfg.rx,free:cfg.free,ch:cfg.ch,steps:cfg.steps,sound:$('optSound').checked,calm:$('optCalm').checked,salon:$('optSalon').checked,debug:$('optDebug').checked}))}catch(e){}}
+(function loadCfg(){try{const c=JSON.parse(localStorage.getItem('hs_cfg')||'null');if(!c)return;
+ cfg.m=MOMENTS.find(m=>m.id===c.m)||cfg.m;cfg.mins=c.mins||cfg.mins;cfg.lv=LEVELS.find(l=>l.id===c.lv)||cfg.lv;cfg.rx=c.rx||cfg.rx;cfg.free=!!c.free;cfg.ch=c.ch||cfg.ch;if(c.steps&&c.steps.m===cfg.m.id)cfg.steps=c.steps;
+ $('optSound').checked=c.sound!==false;$('optCalm').checked=!!c.calm;$('optSalon').checked=c.salon!==false;$('optDebug').checked=c.debug!==false}catch(e){}})();
 renderSetup();
 
 // ---------- sound ----------
@@ -446,7 +457,7 @@ function makeEngine(T){
   const s=E.sm,b=E.base;
   E.d={yaw:s.yaw-b.yaw,pitch:s.pitch-b.pitch,roll:angDiff(s.roll,b.roll),move:Math.hypot(s.x-b.x,s.y-b.y)/Math.max(b.size,.05)};
   E.score=Math.max(Math.abs(E.d.yaw)/T.yaw,Math.abs(E.d.pitch)/T.pitch,Math.abs(E.d.roll)/T.roll,E.d.move/T.move);
-  if(E.state==='hidden'){E.state=E.score<1?'still':'stirring';E.over=E.under=null}
+  if(E.state==='hidden'){E.state='still';E.over=E.under=null} // coming back is calm; real movement still counts after the grace time
   if(E.score>=1){E.under=null;if(E.over==null)E.over=t;if(E.state!=='stirring'&&t-E.over>=T.grace){E.state='stirring';E.stirs++;E.onStir&&E.onStir()}}
   else{E.over=null;if(E.under==null)E.under=t;if(E.state!=='still'&&t-E.under>=.4)E.state='still'}
   E.recent.push({t,p:s});while(E.recent.length&&t-E.recent[0].t>2.5)E.recent.shift();
@@ -491,7 +502,7 @@ $('clipIn').onchange=async()=>{
 };
 
 function begin(m){
- mode=m;debugOn=$('optDebug').checked;
+ mode=m;debugOn=$('optDebug').checked;saveCfg();document.body.classList.toggle('dbgOn',debugOn);
  const L=cfg.lv,k=cfg.m.scale;
  eng=makeEngine({yaw:L.yaw*k,pitch:L.pitch*k,roll:L.roll*k,move:L.move*k,grace:L.grace});
  eng.onStir=shh;
@@ -768,7 +779,7 @@ function openMenu(){if(phase==='break')breakEnd=0;pb.classList.remove('hold');pa
 function closeMenu(resume=true){$('menu').classList.remove('show');if(!resume)return;paused=false;eng&&eng.pause(false);if(mode==='clip'&&phase!=='done')video.play().catch(()=>{})}
 $('mResume').onclick=()=>closeMenu();
 $('mNew').onclick=()=>{eng.calibrate();targetGen=eng.gen+1;phase='calib';$('calArc').style.strokeDashoffset=289;show('calib');closeMenu()};
-$('mDbg').onclick=()=>{debugOn=!debugOn;$('dbg').classList.toggle('show',debugOn);closeMenu()};
+$('mDbg').onclick=()=>{debugOn=!debugOn;document.body.classList.toggle('dbgOn',debugOn);$('dbg').classList.toggle('show',debugOn);closeMenu()};
 $('mEnd').onclick=()=>finish();
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(phase==='play'||phase==='calib')&&!paused)openMenu()});
 
