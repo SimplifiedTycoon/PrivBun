@@ -96,11 +96,18 @@ h2{font-size:32px;line-height:1.1;margin:10px 0 6px;font-weight:700;text-wrap:ba
     <span class="lbl">Hands</span>
     <div class="chips" id="hands"></div>
     <p class="note" style="text-align:left;margin-top:6px" id="handsNote"></p>
+    <span class="lbl">Steps (tap to turn off any that won't happen)</span>
+    <div class="chips" id="steps"></div>
+    <p class="note" style="text-align:left;margin-top:6px">During the session, press and hold the steps row to move to the next step.</p>
     <div class="toggles">
       <label><input type="checkbox" id="optSound" checked> Soft sounds</label>
+      <label><input type="checkbox" id="optCalm"> Calm senses</label>
+      <label><input type="checkbox" id="optSalon" checked> Salon sounds in practice</label>
       <label><input type="checkbox" id="optDebug" checked> Show test data</label>
     </div>
+    <p class="note" style="text-align:left;margin-top:4px">Calm senses: quieter, slower, no sudden sounds or shaking. Headphones help in a noisy salon.</p>
     <button class="big" id="startLive" disabled>Start with camera</button>
+    <button class="ghost off" id="practice">Practice at home</button>
     <label class="ghost off" id="clipLbl" for="clipIn">Test with a video clip</label>
     <input type="file" id="clipIn" accept="video/*" hidden>
     <p class="note" id="status">Loading head tracking…</p>
@@ -132,6 +139,24 @@ h2{font-size:32px;line-height:1.1;margin:10px 0 6px;font-weight:700;text-wrap:ba
 #shelf span{animation:popin .6s cubic-bezier(.3,1.6,.5,1)}
 @keyframes popin{from{transform:scale(0)}}
 .pipStage{pointer-events:none;position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 70px);width:min(64vw,300px);aspect-ratio:1;transform:translateX(-50%)}
+#stepsRow{position:absolute;top:calc(env(safe-area-inset-top) + 70px);left:0;right:0;display:flex;justify-content:center;gap:6px;padding:0 12px;flex-wrap:wrap;touch-action:none}
+#stepsRow span{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:rgba(255,255,255,.1);opacity:.45;transition:all .3s}
+#stepsRow span.done{opacity:.25;filter:grayscale(1)}
+#stepsRow span.now{opacity:1;background:rgba(255,217,119,.3);box-shadow:0 0 0 3px #ffd977;transform:scale(1.15)}
+#stepsRow.hold span.now{animation:bump .6s infinite}
+#dots{position:absolute;top:calc(env(safe-area-inset-top) + 128px);left:0;right:0;text-align:center;font-size:22px;letter-spacing:6px;color:#ffd977}
+#dots i{font-style:normal;opacity:.25}
+#shelf{top:calc(env(safe-area-inset-top) + 164px)!important}
+#say{position:absolute;left:8%;right:8%;bottom:calc(env(safe-area-inset-bottom) + 70px + min(64vw,300px) + 10px);margin:0;text-align:center;font-size:20px;font-weight:500;color:#fff8ec;background:rgba(20,20,60,.55);border-radius:18px;padding:10px 14px;opacity:0;transition:opacity .4s;pointer-events:none}
+#say.on{opacity:1}
+#counts{position:absolute;left:0;right:0;top:44%;display:flex;justify-content:center;gap:10px;pointer-events:none}
+#counts b{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:26px;color:#2a2150;background:#ffd977;box-shadow:0 0 18px rgba(255,217,119,.7);animation:popin .5s cubic-bezier(.3,1.6,.5,1)}
+#brk{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(255,200,140,.25);z-index:3}
+#brk.on{display:flex}
+#brk .bIn{text-align:center;background:rgba(30,25,80,.75);border-radius:28px;padding:24px 28px;max-width:320px}
+#brk .bBig{font-size:34px;font-weight:700;color:#ffd977}#brk .bNum{font-size:48px;font-weight:700}
+body.calm .pip.stir .body,body.calm .pip.cold .body,body.calm .pip.twitch .earL,body.calm .pip.twitch .earR,body.calm .pip.stir .earL{animation:breathe 5s ease-in-out infinite!important}
+body.calm .spark{animation-duration:1.2s}
 #score{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:70px;min-width:86px;height:48px;padding:0 16px;border-radius:24px;background:rgba(255,255,255,.14);border:2px solid rgba(255,217,119,.55);display:flex;align-items:center;justify-content:center;gap:6px;font-size:24px;font-weight:700;pointer-events:none}
 #score.bump{animation:bump .35s}
 @keyframes bump{40%{transform:scale(1.25)}}
@@ -145,7 +170,12 @@ h2{font-size:32px;line-height:1.1;margin:10px 0 6px;font-weight:700;text-wrap:ba
 </style>
 <section id="play" class="screen" style="padding:0">
   <div id="bubbles"></div>
+  <div id="stepsRow"></div>
+  <div id="dots"></div>
   <div id="shelf"></div>
+  <div id="counts"></div>
+  <p id="say"></p>
+  <div id="brk"><div class="bIn"><div class="bBig">Stretch break!</div><p>Wiggle your fingers and shoulders. Pip is stretching too.</p><div class="bNum" id="brkN">30</div></div></div>
   <div id="score" aria-live="polite"><span>✨</span><b id="scoreN">0</b></div>
   <div class="pipStage" id="playPip"></div>
   <div id="fly"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="4"/><circle id="flyArc" cx="32" cy="32" r="28" fill="none" stroke="#ffd977" stroke-width="4" stroke-linecap="round" stroke-dasharray="176" stroke-dashoffset="176" transform="rotate(-90 32 32)"/></svg><i></i></div>
@@ -165,6 +195,7 @@ h2{font-size:32px;line-height:1.1;margin:10px 0 6px;font-weight:700;text-wrap:ba
   <div class="pipBox" id="donePip"></div>
   <h2>You did it!</h2>
   <p id="doneScore" style="margin:0;font-size:22px;font-weight:600;color:var(--glow)"></p>
+  <p id="pracLine" style="margin:4px 0 0;font-size:18px"></p>
   <div id="doneStars"></div>
   <div id="doneShelf"></div>
   <details class="parent" open><summary>Parent summary and test log</summary><pre id="log"></pre><button class="ghost" id="copyLog">Copy test log</button></details>
@@ -277,7 +308,18 @@ const LEVELS=[
  {id:'easy',name:'Easy 3–4',yaw:22,pitch:18,roll:18,move:.6,grace:1.0},
  {id:'normal',name:'Normal 5–6',yaw:15,pitch:12,roll:12,move:.4,grace:.7},
  {id:'calm',name:'Calm-pro 7–8',yaw:9,pitch:8,roll:8,move:.25,grace:.5}];
-const MINS=[1,2,5,10,15,20,30];
+const MINS=[1,2,5,10,15,20,30,45,60];
+const STEPS={
+ barber:[['🪑','Sit down'],['🧣','Cape on'],['💧','Water spray'],['🪮','Comb'],['✂️','Scissors'],['🪒','Clippers'],['🎉','All done']],
+ braids:[['🪑','Sit down'],['🪮','Comb'],['💧','Spray'],['🎀','Braiding'],['🧴','Oil'],['🎉','All done']],
+ nails:[['🪑','Sit down'],['✋','Left hand'],['🤚','Right hand'],['🦶','Toes'],['🎉','All done']],
+ air:[['💺','Seat'],['🛫','Take off'],['☁️','Flying'],['🛬','Landing'],['🎉','We made it']],
+ bus:[['💺','Seat'],['🚌','Riding'],['🛑','Stops'],['🎉','We are here']],
+ custom:[['🪑','Sit down'],['⭐','Busy time'],['🎉','All done']]};
+const STORY={
+ night:['Pip is dreaming about a sleepy whale who sings to the moon.','The whale blows bubbles shaped like little stars.','A tiny owl flies by and says hoo, hoo, so quietly.','The stars yawn and snuggle under a cloud blanket.','A friendly firefly lights the way home.','Everyone in the dream is very, very still. Shh.'],
+ air:['Pip is dreaming of floating on a fluffy cloud.','A balloon drifts past and waves hello.','The cloud turns into a big soft bunny.','A little bird lands on Pip and takes a nap too.','Far below, the sea sparkles like glitter.'],
+ bus:['Pip is dreaming of a bus full of sleepy animals.','A cow on the bus is reading a tiny book.','The sheep counts the trees going by.','The dog looks out the window at the hills.','Shh, the bus is driving very gently.']};
 const REACTS=[{id:'stages',name:'Wakes in stages'},{id:'blanket',name:'Blanket slips'},{id:'tuck',name:'Tuck him back in'}];
 let cfg={m:MOMENTS[0],mins:15,lv:LEVELS[0],rx:'stages',free:true};
 
@@ -287,6 +329,9 @@ function renderSetup(){
  $('levels').innerHTML=LEVELS.map(l=>`<button class="chip${l===cfg.lv?' sel':''}" data-l="${l.id}">${l.name}</button>`).join('');
  $('hands').innerHTML=[[false,'Tap the bubbles'],[true,'Hands-free']].map(([v,n])=>`<button class="chip${v===cfg.free?' sel':''}" data-h="${v}">${n}</button>`).join('');
  $('handsNote').textContent=cfg.free?'Staying still carries the bubbles up into the jar. Good when hands are under a cape or held for nails.':'The kid taps bubbles to catch them while keeping their head still.';
+ if(!cfg.steps||cfg.steps.m!==cfg.m.id)cfg.steps={m:cfg.m.id,on:STEPS[cfg.m.id].map(()=>true)};
+ $('steps').innerHTML=STEPS[cfg.m.id].map(([e,n],i)=>`<button class="chip${cfg.steps.on[i]?' sel':''}" data-s="${i}">${e} ${n}</button>`).join('');
+ $('practice').textContent='Practice at home: statue game ('+pracMin()+' min)';
  $('reacts').innerHTML=REACTS.map(r=>`<button class="chip${r.id===cfg.rx?' sel':''}" data-r="${r.id}">${r.name}</button>`).join('');
  $('setupPip').firstElementChild.setAttribute('class','pip asleep'+(cfg.rx==='blanket'?' withBlanket':''));
  document.body.dataset.themeScene=cfg.m.scene;
@@ -295,16 +340,30 @@ $('reacts').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;cfg.rx
 $('moments').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;cfg.m=MOMENTS.find(m=>m.id===b.dataset.m);cfg.mins=cfg.m.min;cfg.free=!!cfg.m.free;renderSetup()};
 $('hands').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;cfg.free=b.dataset.h==='true';renderSetup()};
 $('mins').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;cfg.mins=+b.dataset.n;renderSetup()};
-$('levels').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;cfg.lv=LEVELS.find(l=>l.id===b.dataset.l);renderSetup()};
+$('levels').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;cfg.lv=LEVELS.find(l=>l.id===b.dataset.l);if(cfg.lv.id==='easy'&&cfg.mins>5)cfg.mins=5;renderSetup()};
+$('steps').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const i=+b.dataset.s;cfg.steps.on[i]=!cfg.steps.on[i];renderSetup()};
+function pracMin(){try{return +(localStorage.getItem('hs_prac_min')||1)}catch(e){return 1}}
+function setPracMin(n){try{localStorage.setItem('hs_prac_min',String(n))}catch(e){}}
 renderSetup();
 
 // ---------- sound ----------
 let ac=null;
 function audio(){if(!$('optSound').checked)return null;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){ac=null}return ac}
-function tone(f,when=0,dur=.4,g=.05){const a=audio();if(!a)return;const o=a.createOscillator(),v=a.createGain(),t=a.currentTime+when;o.type='sine';o.frequency.value=f;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.02);v.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(v).connect(a.destination);o.start(t);o.stop(t+dur+.05)}
+const calm=()=>$('optCalm').checked;
+function tone(f,when=0,dur=.4,g=.05){const a=audio();if(!a)return;if(calm())g*=.4;const o=a.createOscillator(),v=a.createGain(),t=a.currentTime+when;o.type='sine';o.frequency.value=f;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.02);v.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(v).connect(a.destination);o.start(t);o.stop(t+dur+.05)}
 const chime=()=>{tone(1046,0,.35,.05);tone(1568,.07,.45,.03)};
 const tune=n=>n.forEach((f,i)=>tone(f,i*.13,.55,.045));
-function shh(){const a=audio();if(!a)return;const len=a.sampleRate*.7,buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;const s=a.createBufferSource(),f=a.createBiquadFilter(),v=a.createGain(),t=a.currentTime;s.buffer=buf;f.type='bandpass';f.frequency.value=3200;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.035,t+.15);v.gain.exponentialRampToValueAtTime(.0001,t+.7);s.connect(f).connect(v).connect(a.destination);s.start(t)}
+function noiseBurst(dur,freq,type,g,when=0){const a=audio();if(!a)return;const len=Math.floor(a.sampleRate*dur),buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;const s=a.createBufferSource(),f=a.createBiquadFilter(),v=a.createGain(),t=a.currentTime+when;s.buffer=buf;f.type=type;f.frequency.value=freq;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g*(calm()?.4:1),t+.01);v.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f).connect(v).connect(a.destination);s.start(t)}
+function snip(){noiseBurst(.06,5000,'highpass',.03,0);noiseBurst(.06,5000,'highpass',.03,.22)}
+function buzz(){const a=audio();if(!a)return;const o=a.createOscillator(),f=a.createBiquadFilter(),v=a.createGain(),t=a.currentTime;o.type='sawtooth';o.frequency.value=115;f.type='lowpass';f.frequency.value=700;const g=calm()?.006:.015;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.6);v.gain.setValueAtTime(g,t+1.6);v.gain.linearRampToValueAtTime(0,t+2.4);o.connect(f).connect(v).connect(a.destination);o.start(t);o.stop(t+2.5)}
+let sayT=null;
+function say(text,speak=true){
+ const el=$('say');el.textContent=text;el.classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>el.classList.remove('on'),Math.max(3500,text.length*90));
+ if(!speak||!$('optSound').checked||!window.speechSynthesis)return;
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=.88;u.pitch=1.25;u.volume=calm()?.45:.8;speechSynthesis.speak(u)}catch(e){}
+}
+function unlockSpeech(){try{if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}}
+function shh(){if(calm())return;const a=audio();if(!a)return;const len=a.sampleRate*.7,buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;const s=a.createBufferSource(),f=a.createBiquadFilter(),v=a.createGain(),t=a.currentTime;s.buffer=buf;f.type='bandpass';f.frequency.value=3200;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.035,t+.15);v.gain.exponentialRampToValueAtTime(.0001,t+.7);s.connect(f).connect(v).connect(a.destination);s.start(t)}
 
 // ---------- head tracking ----------
 const video=$('cam');
@@ -321,7 +380,7 @@ async function loadModels(){
   const M=window.HS_MODELS;
   faceapi.nets.tinyFaceDetector.loadFromWeightMap(tf.io.decodeWeights(b64(M.tfdBin),M.tfdMan.flatMap(g=>g.weights)));
   faceapi.nets.faceLandmark68TinyNet.loadFromWeightMap(tf.io.decodeWeights(b64(M.lmBin),M.lmMan.flatMap(g=>g.weights)));
-  ready=true;$('startLive').disabled=false;$('clipLbl').classList.remove('off');
+  ready=true;$('startLive').disabled=false;$('clipLbl').classList.remove('off');$('practice').classList.remove('off');
   status('Ready ('+tf.getBackend()+')');
  }catch(e){status('Head tracking could not start: '+e.message)}
 }
@@ -377,7 +436,7 @@ function makeEngine(T){
   if(E.state==='stirring'&&E.over!=null&&t-E.over>=4&&E.recent.length>=8){
    const m=meanPose(E.recent.map(r=>r.p));
    const steady=E.recent.every(r=>Math.abs(r.p.yaw-m.yaw)<T.yaw*.3&&Math.abs(r.p.pitch-m.pitch)<T.pitch*.3&&Math.abs(angDiff(r.p.roll,m.roll))<T.roll*.3&&Math.hypot(r.p.x-m.x,r.p.y-m.y)/Math.max(m.size,.05)<T.move*.3);
-   const a=E.anchor,near=Math.abs(m.yaw-a.yaw)<T.yaw*2&&Math.abs(m.pitch-a.pitch)<T.pitch*2&&Math.abs(angDiff(m.roll,a.roll))<T.roll*2&&Math.hypot(m.x-a.x,m.y-a.y)/Math.max(a.size,.05)<T.move*2.5;
+   const a=E.anchor,near=Math.abs(m.yaw-a.yaw)<12&&Math.abs(m.pitch-a.pitch)<12&&Math.abs(angDiff(m.roll,a.roll))<12&&Math.hypot(m.x-a.x,m.y-a.y)/Math.max(a.size,.05)<.35;
    if(steady&&near){E.base=m;E.recal++;E.state='still';E.over=null;E.under=null}
    else if(steady){E.refused++;E.over=t-2}
   }
@@ -393,19 +452,20 @@ function show(id){for(const s of screens)$(s).classList.toggle('on',s===id);$('p
 async function keepAwake(on){try{if(on&&navigator.wakeLock)wake=await navigator.wakeLock.request('screen');else if(wake){await wake.release();wake=null}}catch(e){}}
 function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.pause();video.removeAttribute('src');video.srcObject=null}
 
-$('startLive').onclick=async()=>{
- audio();
- if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){status('The camera is blocked here. Use “Test with a video clip”, or open this page from its own web address (see the note from Claude).');return}
+$('startLive').onclick=async()=>{audio();unlockSpeech();if(!(await startCam()))return;practice=false;begin('live')};
+let practice=false;
+async function startCam(){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){status('The camera is blocked here. Use “Test with a video clip”, or open this page from its own web address.');return false}
  status('Starting camera…');
  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false})}
- catch(e){status('Camera not available here ('+e.name+'). Use “Test with a video clip”, or open this page from its own web address.');return}
- video.srcObject=stream;video.muted=true;
- try{await video.play()}catch(e){}
- begin('live');
-};
+ catch(e){status('Camera not available here ('+e.name+'). Use “Test with a video clip”, or open this page from its own web address.');return false}
+ video.srcObject=stream;video.muted=true;try{await video.play()}catch(e){}
+ return true;
+}
+$('practice').onclick=async()=>{audio();unlockSpeech();if(!(await startCam()))return;practice=true;begin('live')};
 $('clipIn').onchange=async()=>{
  const f=$('clipIn').files[0];if(!f)return;
- audio();stopCam();
+ audio();unlockSpeech();stopCam();practice=false;
  video.src=URL.createObjectURL(f);video.muted=true;video.loop=false;
  try{await video.play()}catch(e){status('Could not play that clip: '+e.message);return}
  begin('clip');
@@ -421,8 +481,15 @@ function begin(m){
  score=0;$('scoreN').textContent='0';wl=0;maxWake=0;needsTuck=false;tuckProg=0;tucks=0;tuckFlash=-9;$('fly').classList.remove('on');setPip('asleep');
  $('playPip').querySelector('.blanket').style.transform='';
  for(const b of bubbles)b.el.remove();bubbles=[];$('shelf').innerHTML='';
- total=cfg.mins*60;
- every=Math.max(m==='clip'?15:30,(m==='clip'?(video.duration||60):total)/6);
+ total=(practice?pracMin():cfg.mins)*60;
+ const len=m==='clip'?(video.duration||60):total;
+ every=Math.max(m==='clip'?15:30,len/6)*(cfg.lv.id==='easy'?.6:1);
+ document.body.classList.toggle('calm',calm());
+ stepList=STEPS[cfg.m.id].filter((_,i)=>cfg.steps.on[i]);stepIdx=0;renderSteps();
+ nDots=Math.max(3,Math.min(10,Math.round(len/60)));lastDots=-1;
+ breakEvery=(!practice&&cfg.m.id==='braids'&&total>=20*60)?12*60:0;nextBreak=breakEvery;breakEnd=0;breaks=0;
+ actT=0;actN=0;countSeq=null;$('counts').innerHTML='';$('say').classList.remove('on');$('brk').classList.remove('on');
+ salonT=0;salonN=0;
  phase='calib';show('calib');startedAt=performance.now();
  running=true;keepAwake(true);loop();
 }
@@ -546,6 +613,60 @@ function updateDebug(){
  const w=clamp(eng.score/2,0,1)*100;$('dbgBar').style.width=w+'%';$('dbgBar').style.background=eng.score<1?'#7ee0a1':'#ffb067';
 }
 
+let stepList=[],stepIdx=0,nDots=5,lastDots=-1,breakEvery=0,nextBreak=0,breakEnd=0,breaks=0,actT=0,actN=0,countSeq=null,salonT=0,salonN=0;
+function renderSteps(){
+ $('stepsRow').innerHTML=stepList.map(([e,n],i)=>`<span class="${i<stepIdx?'done':i===stepIdx?'now':''}" title="${n}">${e}</span>`).join('');
+ $('stepsRow').style.display=stepList.length?'flex':'none';
+}
+function nextStep(){
+ if(stepIdx>=stepList.length-1)return;
+ stepIdx++;renderSteps();
+ const [e,n]=stepList[stepIdx];
+ const upcoming=stepList[stepIdx+1];
+ if(n==='Clippers')say('Bzzz! Clippers now. They buzz and tickle a little.',cfg.free);
+ else if(upcoming&&upcoming[1]==='Clippers'){say('Clippers are coming next. They go bzzz.',cfg.free);buzz()}
+ else say(e+' '+n,false);
+ tone(880,0,.3,.03);
+}
+let stHold=null;
+$('stepsRow').addEventListener('pointerdown',e=>{e.preventDefault();$('stepsRow').classList.add('hold');stHold=setTimeout(()=>{$('stepsRow').classList.remove('hold');nextStep()},800)});
+for(const ev of ['pointerup','pointerleave','pointercancel'])$('stepsRow').addEventListener(ev,()=>{clearTimeout(stHold);$('stepsRow').classList.remove('hold')});
+function renderDots(p){
+ const left=Math.max(0,nDots-Math.floor(p*nDots+1e-9));
+ if(left===lastDots)return;lastDots=left;
+ $('dots').innerHTML='★'.repeat(left)+'<i>'+'★'.repeat(nDots-left)+'</i>';
+}
+function activities(t,dt,s){
+ // hands-free: story lines and counting games, earned by stillness
+ if(cfg.free&&s==='still'){
+  actT+=dt;
+  if(!countSeq&&actT>=35){
+   actT=0;actN++;
+   if(actN%3===0){countSeq={n:0,t:t};$('counts').innerHTML='';say('Let’s count the stars with Pip!',true)}
+   else{const sc=STORY[cfg.m.scene]||STORY.night;say(sc[Math.floor(actN-Math.floor(actN/3))%sc.length],true)}
+  }
+ }
+ if(countSeq&&t-countSeq.t>1.6){
+  countSeq.t=t;countSeq.n++;
+  if(countSeq.n<=5){const b=document.createElement('b');b.textContent=countSeq.n;$('counts').appendChild(b);say(String(countSeq.n),true);tone(523+countSeq.n*80,0,.3,.03)}
+  else{say('Five stars! Well done.',true);const r=$('playPip').getBoundingClientRect();addScore(3,r.left+r.width/2,r.top);countSeq=null;setTimeout(()=>{$('counts').innerHTML=''},1500)}
+ }
+ // practice: gentle pretend salon sounds
+ if(practice&&$('optSalon').checked&&s==='still'){
+  salonT+=dt;
+  if(salonT>=22){salonT=0;salonN++;if(salonN%2){say('Snip snip! Pretend scissors.',cfg.free);snip()}else{say('Bzzz… pretend clippers.',cfg.free);buzz()}}
+ }
+}
+function startBreak(t){
+ phase='break';breaks++;breakEnd=t+30;eng.pause(true);
+ $('brk').classList.add('on');$('playPip').firstElementChild.setAttribute('class','pip awake');
+ say('Stretch break! Wiggle your fingers and shoulders.',true);tune([659,784,988]);
+}
+function endBreak(){
+ $('brk').classList.remove('on');eng.pause(false);
+ eng.calibrate();targetGen=eng.gen+1;phase='calib';$('calArc').style.strokeDashoffset=289;show('calib');
+ nextBreak+=breakEvery;
+}
 function frame(now){
  requestAnimationFrame(frame);
  const t=now/1000,dt=lastF?Math.min(t-lastF,.1):0;lastF=t;
@@ -560,14 +681,21 @@ function frame(now){
   if(!paused){
    if(mode==='live')elapsed+=dt;
    const s=eng.state;
-   const can=react(s,dt,t);
-   if(can&&t-lastSpawn>1.3&&bubbles.length<6){spawn(t);lastSpawn=t}
+   const can=react(s,dt,t)&&!countSeq;
+   activities(t,dt,s);
+   if(can&&t-lastSpawn>(cfg.lv.id==='easy'?1.0:1.3)&&bubbles.length<6){spawn(t);lastSpawn=t}
+   if(breakEvery&&mode==='live'&&elapsed>=nextBreak&&elapsed<total-60){startBreak(t);return}
    const earned=Math.floor(eng.still/every);
    while(found.length<earned){const e=cfg.m.cre[found.length%cfg.m.cre.length];found.push(e);const sp=document.createElement('span');sp.textContent=e;$('shelf').appendChild(sp);tune([784,988,1175,1568]);const r=$('playPip').getBoundingClientRect();addScore(5,r.left+r.width/2,r.top)}
    if((mode==='live'&&elapsed>=total)||(mode==='clip'&&video.ended))finish();
   }else $('hint').textContent='Paused';
   updateBubbles(t,paused?0:dt,eng.state==='stirring',eng.state!=='still'||paused);
   p=mode==='live'?elapsed/total:(video.duration?video.currentTime/video.duration:0);
+  renderDots(clamp(p,0,1));
+ }else if(phase==='break'&&eng){
+  const left=Math.ceil(breakEnd-t);$('brkN').textContent=Math.max(0,left);
+  if(!paused&&left<=0)endBreak();
+  p=elapsed/total;
  }
  if(phase==='done')p=1;
  if(phase!=='setup')setSky(clamp(p,0,1));
@@ -584,6 +712,10 @@ function finish(){
  for(const b of bubbles)b.el.remove();bubbles=[];$('fly').classList.remove('on');
  const tot=eng.still+eng.stir,pct=tot?eng.still/tot:0;
  const stars=3+(pct>.6?1:0)+(pct>.85?1:0);
+ $('brk').classList.remove('on');$('counts').innerHTML='';try{speechSynthesis.cancel()}catch(e){}
+ let pracLine='';
+ if(practice){const pm=pracMin();if(pct>=.7&&dur>=total-1){setPracMin(Math.min(pm+1,30));pracLine=`🏅 Level up! Next practice: ${pm+1} min`}else pracLine=`Next practice: ${pm} min again. You can do it!`}
+ $('pracLine').textContent=pracLine;
  $('doneStars').textContent='⭐'.repeat(stars);
  $('doneScore').textContent='✨ '+score+' dream points';
  $('doneShelf').textContent=found.join(' ')+(caught?`  🫧×${caught}`:'');
@@ -596,7 +728,8 @@ function finish(){
   `Pip stirred: ${eng.stirs} times`,
   `Auto new-position: ${eng.recal} accepted, ${eng.refused} refused (too far from start)`,
   `Face hidden: ${mmss(eng.hidden)}`,
-  `Hands: ${cfg.free?'hands-free':'tap'} · Score: ${score}`,
+  `Hands: ${cfg.free?'hands-free':'tap'} · Score: ${score}${practice?' · Practice mode':''}`,
+  `Steps reached: ${stepList.length?stepIdx+1+' of '+stepList.length:'none'} · Breaks: ${breaks} · Calm senses: ${calm()?'on':'off'}`,
   `Bubbles caught: ${caught} · Creatures: ${found.length}`,
   `Tracking speed: about ${eng.fps.toFixed(0)} fps`,
   `Device: ${navigator.userAgent.replace(/^Mozilla\/5\.0 /,'')}`].join('\n');
@@ -604,7 +737,7 @@ function finish(){
  tune([523,659,784,1046,1318]);
 }
 $('copyLog').onclick=async()=>{try{await navigator.clipboard.writeText($('log').textContent);$('copyLog').textContent='Copied'}catch(e){$('copyLog').textContent='Copy blocked here: take a screenshot instead'}};
-$('again').onclick=()=>{phase='setup';eng=null;$('copyLog').textContent='Copy test log';renderSetup();setSky(0);show('setup');status(ready?'Ready':'Loading head tracking…')};
+$('again').onclick=()=>{practice=false;phase='setup';eng=null;$('copyLog').textContent='Copy test log';renderSetup();setSky(0);show('setup');status(ready?'Ready':'Loading head tracking…')};
 
 // parent controls
 let lp=null;
@@ -612,7 +745,7 @@ const pb=$('pbtn');
 pb.addEventListener('pointerdown',e=>{e.preventDefault();pb.classList.add('hold');lp=setTimeout(openMenu,2000)});
 for(const ev of ['pointerup','pointerleave','pointercancel'])pb.addEventListener(ev,()=>{clearTimeout(lp);pb.classList.remove('hold')});
 pb.addEventListener('contextmenu',e=>e.preventDefault());
-function openMenu(){pb.classList.remove('hold');paused=true;eng&&eng.pause(true);if(mode==='clip')video.pause();$('menu').classList.add('show')}
+function openMenu(){if(phase==='break')breakEnd=0;pb.classList.remove('hold');paused=true;eng&&eng.pause(true);if(mode==='clip')video.pause();$('menu').classList.add('show')}
 function closeMenu(resume=true){$('menu').classList.remove('show');if(!resume)return;paused=false;eng&&eng.pause(false);if(mode==='clip'&&phase!=='done')video.play().catch(()=>{})}
 $('mResume').onclick=()=>closeMenu();
 $('mNew').onclick=()=>{eng.calibrate();targetGen=eng.gen+1;phase='calib';$('calArc').style.strokeDashoffset=289;show('calib');closeMenu()};
