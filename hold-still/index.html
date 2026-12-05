@@ -345,7 +345,7 @@ function meanPose(a){const r={yaw:0,pitch:0,roll:0,x:0,y:0,size:0};for(const p o
 function lerpPose(a,b,t){const r={};for(const k in a)r[k]=a[k]+(b[k]-a[k])*t;return r}
 
 function makeEngine(T){
- const E={T,state:'calib',base:null,sm:null,calT:0,calS:[],prog:0,gen:0,over:null,under:null,lost:null,last:null,recent:[],ft:[],score:0,d:{yaw:0,pitch:0,roll:0,move:0},faces:0,fps:0,still:0,stir:0,hidden:0,stirs:0,recal:0,paused:false,onStir:null};
+ const E={T,state:'calib',base:null,anchor:null,refused:0,sm:null,calT:0,calS:[],prog:0,gen:0,over:null,under:null,lost:null,last:null,recent:[],ft:[],score:0,d:{yaw:0,pitch:0,roll:0,move:0},faces:0,fps:0,still:0,stir:0,hidden:0,stirs:0,recal:0,paused:false,onStir:null};
  E.calibrate=()=>{Object.assign(E,{state:'calib',base:null,sm:null,calT:0,calS:[],prog:0,last:null,over:null,under:null})};
  E.pause=p=>{E.paused=p;E.last=null;E.over=null;E.under=null};
  E.step=(pose,faces,t)=>{
@@ -355,7 +355,7 @@ function makeEngine(T){
   if(E.state==='calib'){
    if(pose){E.calS.push(pose);if(E.calS.length>40)E.calS.shift();E.calT+=dt}
    E.prog=Math.min(E.calT/3,1);
-   if(E.calT>=3){E.base=meanPose(E.calS.slice(-20));E.sm=null;E.state='still';E.gen++;E.recent=[]}
+   if(E.calT>=3){E.base=meanPose(E.calS.slice(-20));E.anchor=E.base;E.sm=null;E.state='still';E.gen++;E.recent=[]}
    return;
   }
   if(!pose){
@@ -373,10 +373,13 @@ function makeEngine(T){
   if(E.score>=1){E.under=null;if(E.over==null)E.over=t;if(E.state!=='stirring'&&t-E.over>=T.grace){E.state='stirring';E.stirs++;E.onStir&&E.onStir()}}
   else{E.over=null;if(E.under==null)E.under=t;if(E.state!=='still'&&t-E.under>=.4)E.state='still'}
   E.recent.push({t,p:s});while(E.recent.length&&t-E.recent[0].t>2.5)E.recent.shift();
-  if(E.state==='stirring'&&E.over!=null&&t-E.over>=2.5&&E.recent.length>=8){
+  // auto new-position: only small, slow shifts near the parent-set position (e.g. barber tilts the head a bit)
+  if(E.state==='stirring'&&E.over!=null&&t-E.over>=4&&E.recent.length>=8){
    const m=meanPose(E.recent.map(r=>r.p));
    const steady=E.recent.every(r=>Math.abs(r.p.yaw-m.yaw)<T.yaw*.3&&Math.abs(r.p.pitch-m.pitch)<T.pitch*.3&&Math.abs(angDiff(r.p.roll,m.roll))<T.roll*.3&&Math.hypot(r.p.x-m.x,r.p.y-m.y)/Math.max(m.size,.05)<T.move*.3);
-   if(steady){E.base=m;E.recal++;E.state='still';E.over=null;E.under=null}
+   const a=E.anchor,near=Math.abs(m.yaw-a.yaw)<T.yaw*2&&Math.abs(m.pitch-a.pitch)<T.pitch*2&&Math.abs(angDiff(m.roll,a.roll))<T.roll*2&&Math.hypot(m.x-a.x,m.y-a.y)/Math.max(a.size,.05)<T.move*2.5;
+   if(steady&&near){E.base=m;E.recal++;E.state='still';E.over=null;E.under=null}
+   else if(steady){E.refused++;E.over=t-2}
   }
   if(E.state==='still')E.still+=dt;else if(E.state==='stirring')E.stir+=dt;
  };
@@ -539,7 +542,7 @@ function f1(v){return (v>=0?'+':'')+v.toFixed(1)}
 function updateDebug(){
  if(!eng)return;
  const d=eng.d;
- $('dbgTxt').textContent=`${mode} · ${eng.state}${paused?' (paused)':''}\nyaw ${f1(d.yaw)}° pitch ${f1(d.pitch)}\nroll ${f1(d.roll)}° move ${d.move.toFixed(2)}\nscore ${eng.score.toFixed(2)} faces ${eng.faces}\nfps ${eng.fps.toFixed(0)} stirs ${eng.stirs} auto ${eng.recal}`;
+ $('dbgTxt').textContent=`${mode} · ${eng.state}${paused?' (paused)':''}\nyaw ${f1(d.yaw)}° pitch ${f1(d.pitch)}\nroll ${f1(d.roll)}° move ${d.move.toFixed(2)}\nscore ${eng.score.toFixed(2)} faces ${eng.faces}\nfps ${eng.fps.toFixed(0)} stirs ${eng.stirs} auto ${eng.recal}/${eng.refused}x`;
  const w=clamp(eng.score/2,0,1)*100;$('dbgBar').style.width=w+'%';$('dbgBar').style.background=eng.score<1?'#7ee0a1':'#ffb067';
 }
 
@@ -591,7 +594,7 @@ function finish(){
   `Session length: ${mmss(dur)}${mode==='live'?' of '+mmss(total):''}`,
   `Still: ${Math.round(pct*100)}% (${mmss(eng.still)} still, ${mmss(eng.stir)} moving)`,
   `Pip stirred: ${eng.stirs} times`,
-  `Auto new-position: ${eng.recal} times`,
+  `Auto new-position: ${eng.recal} accepted, ${eng.refused} refused (too far from start)`,
   `Face hidden: ${mmss(eng.hidden)}`,
   `Hands: ${cfg.free?'hands-free':'tap'} · Score: ${score}`,
   `Bubbles caught: ${caught} · Creatures: ${found.length}`,
