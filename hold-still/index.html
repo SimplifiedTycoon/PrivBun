@@ -683,7 +683,7 @@ function frame(now){
    const s=eng.state;
    const can=react(s,dt,t)&&!countSeq;
    activities(t,dt,s);
-   if(can&&t-lastSpawn>(cfg.lv.id==='easy'?1.0:1.3)&&bubbles.length<6){spawn(t);lastSpawn=t}
+   if(can&&t-lastSpawn>(cfg.free?3:(cfg.lv.id==='easy'?1.0:1.3))&&bubbles.length<6){spawn(t);lastSpawn=t}
    if(breakEvery&&mode==='live'&&elapsed>=nextBreak&&elapsed<total-60){startBreak(t);return}
    const earned=Math.floor(eng.still/every);
    while(found.length<earned){const e=cfg.m.cre[found.length%cfg.m.cre.length];found.push(e);const sp=document.createElement('span');sp.textContent=e;$('shelf').appendChild(sp);tune([784,988,1175,1568]);const r=$('playPip').getBoundingClientRect();addScore(5,r.left+r.width/2,r.top)}
