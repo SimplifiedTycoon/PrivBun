@@ -164,7 +164,12 @@ h2{font-size:32px;line-height:1.1;margin:10px 0 6px;font-weight:700;text-wrap:ba
 @keyframes shootA{0%{opacity:0;transform:translate(0,0) rotate(-12deg)}15%{opacity:1}100%{opacity:0;transform:translate(calc(100vw + 240px),-70px) rotate(-12deg)}}
 .sceneFade #sky{transition:background 2s}
 @keyframes popin{from{transform:scale(0)}}
-.pipStage{pointer-events:none;position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 70px);width:min(64vw,300px);aspect-ratio:1;transform:translateX(-50%)}
+.pipStage{pointer-events:none;position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);width:min(52vw,236px);aspect-ratio:1;transform:translateX(-50%)}
+.pipStage::before{content:"";position:absolute;inset:-28%;border-radius:50%;background:radial-gradient(circle,rgba(255,214,120,.28),rgba(255,214,120,.08) 45%,transparent 68%);z-index:-1;animation:glowA 4.2s ease-in-out infinite}
+.pipStage::after{content:"";position:absolute;left:-14%;right:-14%;bottom:-12%;height:30%;border-radius:50%;background:radial-gradient(ellipse at 50% 35%,rgba(236,230,255,.75),rgba(190,175,245,.45) 45%,rgba(150,130,230,.15) 65%,transparent 72%);z-index:-1;filter:blur(1.5px)}
+@keyframes glowA{50%{opacity:.7;transform:scale(1.05)}}
+.motes i{position:absolute;width:5px;height:5px;border-radius:50%;background:#fff4c2;box-shadow:0 0 8px #ffe8a0;opacity:0;animation:moteA 7s ease-in-out infinite}
+@keyframes moteA{0%{opacity:0;transform:translate(0,0)}20%{opacity:.9}100%{opacity:0;transform:translate(14px,-120px)}}
 #stepsRow{position:absolute;top:calc(env(safe-area-inset-top) + 70px);left:0;right:0;display:flex;justify-content:center;gap:6px;padding:0 12px;flex-wrap:wrap;touch-action:none}
 #stepsRow span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:17px;background:rgba(255,255,255,.1);opacity:.45;transition:all .3s}
 #stepsRow span.done{opacity:.25;filter:grayscale(1)}
@@ -203,6 +208,7 @@ body.calm .spark{animation-duration:1.2s}
   <p id="say"></p>
   <div id="brk"><div class="bIn"><div class="bBig">Stretch break!</div><p>Wiggle your fingers and shoulders. Pip is stretching too.</p><div class="bNum" id="brkN">30</div></div></div>
   <div id="score" aria-live="polite"><span>✨</span><b id="scoreN">0</b></div>
+  <div class="motes" aria-hidden="true" style="position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 120px);width:240px;height:200px;transform:translateX(-50%);pointer-events:none"><i style="left:10%;top:70%;animation-delay:0s"></i><i style="left:30%;top:80%;animation-delay:1.6s"></i><i style="left:62%;top:75%;animation-delay:3.1s"></i><i style="left:84%;top:65%;animation-delay:4.4s"></i><i style="left:48%;top:85%;animation-delay:5.6s"></i></div>
   <div class="pipStage" id="playPip"></div>
   <div id="fly"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="4"/><circle id="flyArc" cx="32" cy="32" r="28" fill="none" stroke="#ffd977" stroke-width="4" stroke-linecap="round" stroke-dasharray="176" stroke-dashoffset="176" transform="rotate(-90 32 32)"/></svg><i></i></div>
   <p id="hint"></p>
@@ -320,16 +326,19 @@ const st=document.createElement('style');
 st.textContent=`.pip{width:100%;height:100%;overflow:visible}
 .pip .eP,.pip .eO,.pip .mW,.pip .mH,.pip .eS,.pip .mY,.pip .blanket{display:none}
 .pip.withBlanket .blanket{display:inline}
-.pip.art{position:relative;width:100%;height:100%}
+.pip.art{position:relative;width:100%;height:100%;transform-origin:50% 95%;animation:breatheA 4.2s ease-in-out infinite}
 .pip.art .blanket{display:none!important}
-.pip.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none;transform-origin:50% 92%}
-.pip.art.asleep .ia1,.pip.art.drowsy .ia1{display:block}
-.pip.art.asleep.withBlanket .ia1{display:none}.pip.art.asleep.withBlanket .ia8{display:block}
-.pip.art.twitch .ia2,.pip.art.cold .ia2{display:block}
-.pip.art.stir .ia3{display:block}.pip.art.situp .ia4{display:block}.pip.art.awake .ia7{display:block}
-.pip.art.asleep img,.pip.art.drowsy img{animation:breathe 3.4s ease-in-out infinite}
-.pip.art.twitch img,.pip.art.cold img{animation:wig .22s ease-in-out infinite alternate}
-.pip.art.awake img{animation:hop .8s ease-in-out infinite}
+.pip.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .45s ease;transform-origin:50% 95%}
+.pip.art.asleep .ia1,.pip.art.drowsy .ia1{opacity:1}
+.pip.art.asleep.withBlanket .ia1{opacity:0}.pip.art.asleep.withBlanket .ia8{opacity:1}
+.pip.art.twitch .ia2,.pip.art.cold .ia2{opacity:1}
+.pip.art.stir .ia3{opacity:1}.pip.art.situp .ia4{opacity:1}.pip.art.awake .ia7{opacity:1}
+@keyframes breatheA{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,1.035) translateY(-1px)}}
+@keyframes swayA{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}
+@keyframes hopA{0%,100%{transform:translateY(0) scale(1,1)}40%{transform:translateY(-10px) scale(.98,1.03)}70%{transform:translateY(0) scale(1.04,.96)}}
+.pip.art.twitch,.pip.art.cold,.pip.art.stir{animation:swayA .9s ease-in-out infinite}
+.pip.art.situp{animation:breatheA 2.2s ease-in-out infinite}
+.pip.art.awake{animation:hopA 1.1s ease-in-out infinite}
 .bub.artbub{background:none;border:0;box-shadow:none}
 .pip .bOne,.pip .bUp,.pip .crown{display:none}
 .pip.stir .bDown,.pip.twitch .bDown,.pip.drowsy .bDown,.pip.situp .bDown,.pip.awake .bDown{display:none}
