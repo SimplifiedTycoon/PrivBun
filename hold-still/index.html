@@ -108,16 +108,13 @@ h2{font-size:32px;line-height:1.1;margin:10px 0 6px;font-weight:700;text-wrap:ba
     <button class="big" id="startLive" disabled>Start</button>
     <p class="note" id="sumLine"></p>
     <button class="ghost off" id="practice">Practice at home</button>
+    <button class="ghost" id="albumBtn">Dream Album</button>
     <details class="more"><summary>More settings</summary>
     <span class="lbl">How long</span>
     <div class="chips" id="mins"></div>
     <span class="lbl">Stillness level</span>
     <div class="chips" id="levels"></div>
-    <span class="lbl">How Pip reacts</span>
-    <div class="chips" id="reacts"></div>
-    <span class="lbl">Hands</span>
-    <div class="chips" id="hands"></div>
-    <p class="note" style="text-align:left;margin-top:6px" id="handsNote"></p>
+    <div hidden><div class="chips" id="reacts"></div><div class="chips" id="hands"></div><p id="handsNote"></p></div>
     <span class="lbl">Steps (tap to turn off any that won't happen)</span>
     <div class="chips" id="steps"></div>
     <p class="note" style="text-align:left;margin-top:6px">During the session, press and hold the steps row to move to the next step.</p>
@@ -158,6 +155,14 @@ h2{font-size:32px;line-height:1.1;margin:10px 0 6px;font-weight:700;text-wrap:ba
 @keyframes sp{to{transform:scale(6);opacity:0}}
 #shelf{pointer-events:none;position:absolute;top:calc(env(safe-area-inset-top) + 64px);left:0;right:0;display:flex;justify-content:center;flex-wrap:wrap;gap:6px;padding:0 70px;font-size:34px}
 #shelf span{animation:popin .6s cubic-bezier(.3,1.6,.5,1)}
+#albumGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}
+#albumGrid span{aspect-ratio:1;border-radius:14px;background:rgba(255,255,255,.1);display:grid;place-items:center;font-size:30px}
+#albumGrid span.no{font-size:20px;color:rgba(255,255,255,.3)}
+#albumGrid span.new{box-shadow:0 0 0 3px #ffd977}
+#shoot{position:fixed;top:18%;left:-120px;width:110px;height:4px;border-radius:4px;background:linear-gradient(90deg,transparent,#fff7c2);box-shadow:0 0 12px #fff3a0;transform:rotate(-12deg);opacity:0;pointer-events:none;z-index:2}
+#shoot.go{animation:shootA 1.6s ease-out forwards}
+@keyframes shootA{0%{opacity:0;transform:translate(0,0) rotate(-12deg)}15%{opacity:1}100%{opacity:0;transform:translate(calc(100vw + 240px),-70px) rotate(-12deg)}}
+.sceneFade #sky{transition:background 2s}
 @keyframes popin{from{transform:scale(0)}}
 .pipStage{pointer-events:none;position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 70px);width:min(64vw,300px);aspect-ratio:1;transform:translateX(-50%)}
 #stepsRow{position:absolute;top:calc(env(safe-area-inset-top) + 70px);left:0;right:0;display:flex;justify-content:center;gap:6px;padding:0 12px;flex-wrap:wrap;touch-action:none}
@@ -217,6 +222,7 @@ body.calm .spark{animation-duration:1.2s}
   <h2>You did it!</h2>
   <p id="doneScore" style="margin:0;font-size:22px;font-weight:600;color:var(--glow)"></p>
   <p id="pracLine" style="margin:4px 0 0;font-size:18px"></p>
+  <p id="albumLine" style="margin:4px 0 0;font-size:18px;color:#ffd977"></p>
   <div id="doneStars"></div>
   <div id="doneShelf"></div>
   <details class="parent"><summary>Parent summary</summary><pre id="log"></pre><button class="ghost" id="copyLog">Copy test log</button></details>
@@ -273,6 +279,13 @@ body.calm .spark{animation-duration:1.2s}
   <div class="pad" id="gatePad"></div>
   <button class="ghost" id="gateCancel">Cancel</button>
 </div></div>
+<div id="album" class="ov"><div class="ovIn">
+  <h2 style="font-size:28px">Dream Album</h2>
+  <p class="ovSub" id="albumSub"></p>
+  <div id="albumGrid"></div>
+  <button class="big" id="albumClose">Close</button>
+</div></div>
+<div id="shoot" aria-hidden="true"></div>
 <div id="camHint">Pip can't see a face. Tilt the iPad up a little, or move hands out of the way.</div>
 <div id="dbg"><div id="camHolder"><video id="cam" playsinline muted autoplay></video></div><div id="dbgTxt"></div><div class="bar"><i id="dbgBar"></i><b></b></div></div>
 
@@ -425,7 +438,7 @@ function pracMin(){try{return +(localStorage.getItem('hs_prac_min')||1)}catch(e)
 function setPracMin(n){try{localStorage.setItem('hs_prac_min',String(n))}catch(e){}}
 function saveCfg(){try{localStorage.setItem('hs_cfg',JSON.stringify({m:cfg.m.id,mins:cfg.mins,lv:cfg.lv.id,rx:cfg.rx,free:cfg.free,ch:cfg.ch,steps:cfg.steps,sound:$('optSound').checked,calm:$('optCalm').checked,salon:$('optSalon').checked,debug:$('optDebug').checked}))}catch(e){}}
 (function loadCfg(){try{const c=JSON.parse(localStorage.getItem('hs_cfg')||'null');if(!c)return;
- cfg.m=MOMENTS.find(m=>m.id===c.m)||cfg.m;cfg.mins=c.mins||cfg.mins;cfg.lv=LEVELS.find(l=>l.id===c.lv)||cfg.lv;cfg.rx=c.rx||cfg.rx;cfg.free=!!c.free;cfg.ch=CHARS.find(x=>x.id===c.ch)?c.ch:'art';if(c.steps&&c.steps.m===cfg.m.id)cfg.steps=c.steps;
+ cfg.m=MOMENTS.find(m=>m.id===c.m)||cfg.m;cfg.mins=c.mins||cfg.mins;cfg.lv=LEVELS.find(l=>l.id===c.lv)||cfg.lv;cfg.rx='stages';cfg.free=!!cfg.m.free;cfg.ch=CHARS.find(x=>x.id===c.ch)?c.ch:'art';if(c.steps&&c.steps.m===cfg.m.id)cfg.steps=c.steps;
  $('optSound').checked=c.sound!==false;$('optCalm').checked=!!c.calm;$('optSalon').checked=c.salon!==false;$('optDebug').checked=c.debug!==false}catch(e){}})();
 renderSetup();
 
@@ -583,6 +596,7 @@ function begin(m){
  const L=cfg.lv,k=cfg.m.scale;
  eng=makeEngine({yaw:L.yaw*k,pitch:L.pitch*k,roll:L.roll*k,move:L.move*k,grace:L.grace});
  eng.onStir=shh;
+ lastQ=0;lastShoot=0;stirLog=[];lastStirs=0;adapt=0;newInAlbum=[];document.body.classList.add('sceneFade');
  targetGen=1;elapsed=0;paused=false;caught=0;found=[];
  score=0;$('scoreN').textContent='0';wl=0;maxWake=0;needsTuck=false;tuckProg=0;tucks=0;tuckFlash=-9;$('fly').classList.remove('on');setPip('asleep');
  $('playPip').querySelector('.blanket').style.transform='';
@@ -645,6 +659,29 @@ function react(s,dt,t){
  }
  $('hint').textContent=hint;
  return can;
+}
+function album(){try{return JSON.parse(localStorage.getItem('hs_album')||'[]')}catch(e){return []}}
+function saveAlbum(a){try{localStorage.setItem('hs_album',JSON.stringify(a))}catch(e){}}
+const ALL_CRE=[...new Set(MOMENTS.flatMap(m=>m.cre))];
+let newInAlbum=[];
+function addToAlbum(e){const a=album();if(!a.includes(e)){a.push(e);saveAlbum(a);newInAlbum.push(e)}}
+function showAlbum(){const a=album();$('albumSub').textContent=`${a.length} of ${ALL_CRE.length} dream friends found. Stay still to find more!`;
+ $('albumGrid').innerHTML=ALL_CRE.map(e=>a.includes(e)?`<span class="${newInAlbum.includes(e)?'new':''}">${e}</span>`:'<span class="no">?</span>').join('');$('album').classList.add('show')}
+function albumBtn(){$('albumBtn').textContent=`Dream Album (${album().length} of ${ALL_CRE.length})`}
+albumBtn();
+$('albumBtn').onclick=showAlbum;$('albumClose').onclick=()=>$('album').classList.remove('show');
+const SCENES=['night','air','bus'];
+let lastQ=0,lastShoot=0,stirLog=[],lastStirs=0,adapt=0;
+function dreamExtras(t,p){
+ // a new dream scene every quarter of the session
+ const q=Math.min(3,Math.floor(p*4));
+ if(q!==lastQ){lastQ=q;const start=SCENES.indexOf(cfg.m.scene);document.body.dataset.themeScene=SCENES[(start+q)%3];chime();say('A new dream!',false)}
+ // surprise shooting star every ~75 s of stillness
+ if(eng.still-lastShoot>75){lastShoot=eng.still;const el=$('shoot');el.classList.remove('go');void el.offsetWidth;el.classList.add('go');tone(1318,0,.5,.03);tone(1760,.15,.6,.025);addScore(2,innerWidth/2,innerHeight*.2)}
+ // fairness: if Pip wakes too often, quietly make it a bit easier
+ if(eng.stirs>lastStirs){for(let i=lastStirs;i<eng.stirs;i++)stirLog.push(t);lastStirs=eng.stirs}
+ stirLog=stirLog.filter(x=>t-x<60);
+ if(stirLog.length>4&&adapt<3){adapt++;stirLog=[];for(const k of ['yaw','pitch','roll','move'])eng.T[k]*=1.15}
 }
 const HINT={still:'Shh… Pip is dreaming',stirring:'Shhh… stay still so Pip can sleep',hidden:'Where are you? Pip is waiting',calib:''};
 function spawn(t){
@@ -791,9 +828,10 @@ function frame(now){
    const can=react(s,dt,t)&&!countSeq;
    activities(t,dt,s);
    if(can&&t-lastSpawn>(cfg.free?3:(cfg.lv.id==='easy'?1.0:1.3))&&bubbles.length<6){spawn(t);lastSpawn=t}
+   dreamExtras(t,mode==='live'?elapsed/total:(video.duration?video.currentTime/video.duration:0));
    if(breakEvery&&mode==='live'&&elapsed>=nextBreak&&elapsed<total-60){startBreak(t);return}
    const earned=Math.floor(eng.still/every);
-   while(found.length<earned){const e=cfg.m.cre[found.length%cfg.m.cre.length];found.push(e);const sp=document.createElement('span');if(isArt())sp.innerHTML=artImg(ART_CRE[(found.length-1)%4],40);else sp.textContent=e;$('shelf').appendChild(sp);tune([784,988,1175,1568]);const r=$('playPip').getBoundingClientRect();addScore(5,r.left+r.width/2,r.top)}
+   while(found.length<earned){const e=cfg.m.cre[found.length%cfg.m.cre.length];found.push(e);addToAlbum(e);const sp=document.createElement('span');if(isArt())sp.innerHTML=artImg(ART_CRE[(found.length-1)%4],40);else sp.textContent=e;$('shelf').appendChild(sp);tune([784,988,1175,1568]);const r=$('playPip').getBoundingClientRect();addScore(5,r.left+r.width/2,r.top)}
    if((mode==='live'&&elapsed>=total)||(mode==='clip'&&video.ended))finish();
   }else $('hint').textContent='Paused';
   updateBubbles(t,paused?0:dt,eng.state==='stirring',eng.state!=='still'||paused);
@@ -821,6 +859,7 @@ function finish(){
  stopCam();keepAwake(false);
  for(const b of bubbles)b.el.remove();bubbles=[];$('fly').classList.remove('on');
  const tot=eng.still+eng.stir,pct=tot?eng.still/tot:0;
+ $('albumLine').textContent=newInAlbum.length?`New in your Dream Album: ${newInAlbum.join(' ')}`:'';
  const stars=3+(pct>.6?1:0)+(pct>.85?1:0);
  $('brk').classList.remove('on');$('counts').innerHTML='';try{speechSynthesis.cancel()}catch(e){}
  let pracLine='';
@@ -840,6 +879,7 @@ function finish(){
   `Auto new-position: ${eng.recal} accepted, ${eng.refused} refused (too far from start)`,
   `Face hidden: ${mmss(eng.hidden)}`,
   `Hands: ${cfg.free?'hands-free':'tap'} · Score: ${score}${practice?' · Practice mode':''}`,
+  `Made easier automatically: ${adapt}× · New album friends: ${newInAlbum.length}`,
   `Steps reached: ${stepList.length?stepIdx+1+' of '+stepList.length:'none'} · Breaks: ${breaks} · Calm senses: ${calm()?'on':'off'}`,
   `Bubbles caught: ${caught} · Creatures: ${found.length}`,
   `Tracking speed: about ${eng.fps.toFixed(0)} fps`,
@@ -848,7 +888,7 @@ function finish(){
  tune([523,659,784,1046,1318]);
 }
 $('copyLog').onclick=async()=>{try{await navigator.clipboard.writeText($('log').textContent);$('copyLog').textContent='Copied'}catch(e){$('copyLog').textContent='Copy blocked here: take a screenshot instead'}};
-$('again').onclick=()=>{practice=false;phase='setup';eng=null;$('copyLog').textContent='Copy test log';renderSetup();setSky(0);show('setup');status(ready?'Ready':'Loading head tracking…')};
+$('again').onclick=()=>{practice=false;phase='setup';eng=null;albumBtn();$('copyLog').textContent='Copy test log';renderSetup();setSky(0);show('setup');status(ready?'Ready':'Loading head tracking…')};
 
 // parent controls
 let lp=null;
